@@ -53,18 +53,49 @@ LIBRARY_GENRES = [
 ]
 
 
+# One shared schedule. History records actual scheduled starts, not individual viewing.
+regular_current=None
+regular_next=None
+tv_history={}
+tv_last_collect=0
+tv_dirty=0
+tv_saved=-1
+tv_storage=False
+tv_ready=False
+REPEAT_SECONDS=72*3600
+MAX_LIBRARY=300
+
+def tv_changed():
+    global tv_dirty
+    tv_dirty+=1
+
+def pick_regular(now,previous=None):
+    pool=[p for p in TV_PROGRAMS if p["video_id"] not in blocked_videos]
+    if not pool: pool=TV_PROGRAMS
+    if previous and len(pool)>1:
+        pool=[p for p in pool if p["video_id"]!=previous["video_id"]] or pool
+    fresh=[p for p in pool if now-tv_history.get(p["video_id"],0)>=REPEAT_SECONDS]
+    if not fresh:
+        oldest=sorted(pool,key=lambda p:tv_history.get(p["video_id"],0))
+        fresh=oldest[:max(1,min(5,len(oldest)//5))]
+    different=[p for p in fresh if not previous or p["genre"]!=previous["genre"]]
+    return dict(random.choice(different or fresh))
+
+def mark_played(p):
+    tv_history[p["video_id"]]=p["started_at"]
+    tv_changed()
+
 def regular_program():
-    now = time.time()
-    cycle = math.floor((now-TV_EPOCH)/TV_CYCLE)
-    started = TV_EPOCH + cycle*TV_CYCLE
-    order = TV_PROGRAMS
-    next_order = TV_PROGRAMS
-    for i,p in enumerate(order):
-        if now < started+p["duration"]:
-            nxt=order[i+1] if i+1<len(order) else next_order[0]
-            return {**p,"started_at":started,"now":now,"next_title":nxt["title"]}
-        started += p["duration"]
-    return {**order[0],"started_at":started,"now":now,"next_title":order[1]["title"]}
+    global regular_current,regular_next
+    now=time.time()
+    if regular_current is None or now>=regular_current["started_at"]+regular_current["duration"]:
+        old=regular_current
+        chosen=regular_next if regular_next and regular_next["video_id"] not in blocked_videos else pick_regular(now,old)
+        # Do not replay missed programmes after server sleep.
+        regular_current={**chosen,"started_at":now}
+        mark_played(regular_current)
+        regular_next=pick_regular(now,regular_current)
+    return {**regular_current,"now":now,"next_title":regular_next["title"] if regular_next else "通常放送"}
 
 queue = []
 custom_program = None
@@ -95,16 +126,22 @@ def notice(text):
     tv_notice_until=time.time()+15
 
 def current_program():
-    global custom_program,next_start
+    global custom_program,next_start,regular_current,regular_next
     now=time.time()
     if custom_program and now>=custom_program["started_at"]+custom_program["duration"]:
         next_start=custom_program["started_at"]+custom_program["duration"]
         custom_program=None
+        regular_current=None
+        regular_next=None
+        tv_changed()
     while not custom_program and queue and next_start is not None and now>=next_start:
         p=queue.pop(0)
         end=next_start+p["duration"]
-        if now<end: custom_program={**p,"started_at":next_start}
+        if now<end:
+            custom_program={**p,"started_at":next_start}
+            mark_played(custom_program)
         next_start=end
+        tv_changed()
     if not queue and not custom_program: next_start=None
     return {**custom_program,"now":now,"next_title":"通常放送"} if custom_program else regular_program()
 
@@ -129,72 +166,121 @@ async def yt_api(session,resource,params):
         if res.status!=200: raise ValueError("YouTube API error")
         return await res.json()
 
-def library_order(groups):
-    # Spread every genre through the cycle; keep deterministic ordering across restarts.
-    pools=[list(g) for g in groups if g]
-    out=[]
-    while any(pools):
-        for pool in pools:
-            if pool: out.append(pool.pop(0))
-    return out
+async def restore_tv():
+    global TV_PROGRAMS,regular_current,regular_next,custom_program,next_start,tv_last_collect,tv_storage,tv_saved
+    rows=await auth.db("GET","tamariba_tv_state",{"id":"eq.main","select":"payload"})
+    if not rows: raise RuntimeError("TV state missing")
+    d=rows[0]["payload"]
+    if not isinstance(d,dict): raise RuntimeError("TV state invalid")
+    async with lock:
+        if isinstance(d.get("library"),list) and d["library"]:
+            TV_PROGRAMS=d["library"][:MAX_LIBRARY]
+        tv_history.update(d.get("history",{}))
+        regular_current=d.get("current")
+        regular_next=d.get("next")
+        custom_program=d.get("custom")
+        next_start=d.get("next_start")
+        queue[:]=d.get("queue",[])[:MAX_QUEUE]
+        blocked_videos.update(d.get("blocked",[]))
+        tv_last_collect=float(d.get("last_collect",0))
+        tv_storage=True
+        tv_saved=tv_dirty
+
+async def save_tv():
+    global tv_saved
+    version=tv_dirty
+    payload={"library":TV_PROGRAMS[:],"history":dict(tv_history),"current":regular_current,"next":regular_next,"custom":custom_program,"next_start":next_start,"queue":queue[:],"last_collect":tv_last_collect,"blocked":list(blocked_videos)}
+    await auth.db("PATCH","tamariba_tv_state",{"id":"eq.main"},{"payload":payload})
+    tv_saved=version
 
 async def collect_library():
-    global TV_PROGRAMS,TV_CYCLE,TV_LIBRARY_STATUS
+    global tv_last_collect,regular_next,TV_LIBRARY_STATUS
     if not YT_KEY: return
-    TV_LIBRARY_STATUS={'state':'collecting','count':len(TV_PROGRAMS)}
-    groups=[]; used=set()
+    used={p["video_id"] for p in TV_PROGRAMS}
+    initial=len(TV_PROGRAMS)<100
+    target=min(MAX_LIBRARY-len(TV_PROGRAMS),100-len(TV_PROGRAMS) if initial else 10)
+    # At capacity, replace least recently broadcast items with new discoveries.
+    if target<=0: target=10
+    found=[]
+    genres=list(LIBRARY_GENRES);random.shuffle(genres)
+    TV_LIBRARY_STATUS={"state":"collecting","count":len(TV_PROGRAMS)}
+    async with ClientSession(timeout=ClientTimeout(total=12)) as session:
+        for genre,weight,queries in genres:
+            if len(found)>=target: break
+            wanted=min(target-len(found),max(1,math.ceil(target*weight/100))) if initial else min(2,target-len(found))
+            q=random.choice(queries)
+            try:
+                result=await yt_api(session,"search",{"part":"snippet","q":q,"type":"video","maxResults":50,"videoEmbeddable":"true","videoSyndicated":"true","safeSearch":"strict","regionCode":"JP","videoDuration":"medium","order":random.choice(["relevance","date","viewCount"])})
+                ids=[x.get("id",{}).get("videoId","") for x in result.get("items",[])]
+                ids=list(dict.fromkeys(v for v in ids if re.fullmatch(r"[A-Za-z0-9_-]{11}",v) and v not in used and v not in blocked_videos))
+                if not ids: continue
+                details=await yt_api(session,"videos",{"part":"snippet,contentDetails,status","id":",".join(ids)})
+                candidates=details.get("items",[]);random.shuffle(candidates)
+                accepted=0
+                for x in candidates:
+                    v=x["id"]; status=x.get("status",{}); cd=x.get("contentDetails",{}); sn=x.get("snippet",{})
+                    dur=duration_seconds(cd.get("duration"));region=cd.get("regionRestriction",{})
+                    if v in used or not 180<=dur<=1200 or not status.get("embeddable") or status.get("privacyStatus")!="public" or sn.get("liveBroadcastContent")!="none": continue
+                    if "JP" in region.get("blocked",[]) or ("allowed" in region and "JP" not in region["allowed"]): continue
+                    if cd.get("contentRating",{}).get("ytRating")=="ytAgeRestricted" or not sn.get("title"): continue
+                    found.append({"video_id":v,"title":sn["title"][:100],"genre":genre,"duration":dur,"start_offset":0});used.add(v);accepted+=1
+                    if accepted>=wanted or len(found)>=target: break
+            except Exception:
+                continue
+    async with lock:
+        protected={p["video_id"] for p in (regular_current,regular_next,custom_program) if p}
+        protected.update(p["video_id"] for p in queue)
+        for p in found:
+            if len(TV_PROGRAMS)>=MAX_LIBRARY:
+                candidates=[q for q in TV_PROGRAMS if q["video_id"] not in protected and q["video_id"] not in {f["video_id"] for f in found}]
+                if not candidates: break
+                TV_PROGRAMS.remove(min(candidates,key=lambda q:tv_history.get(q["video_id"],0)))
+            TV_PROGRAMS.append(p)
+        tv_last_collect=time.time()
+        tv_changed()
+        TV_LIBRARY_STATUS={"state":"ready" if len(TV_PROGRAMS)>5 else "fallback","count":len(TV_PROGRAMS),"added":len(found),"genres":{g:sum(p["genre"]==g for p in TV_PROGRAMS) for g,_,_ in LIBRARY_GENRES}}
+
+async def tv_worker():
+    global tv_storage
+    collection=None
     try:
-        async with ClientSession(timeout=ClientTimeout(total=12)) as session:
-            for genre,target,queries in LIBRARY_GENRES:
-                pool=[]
-                for query in queries:
-                    try:
-                        result=await yt_api(session,"search",{"part":"snippet","q":query,"type":"video","maxResults":50,"videoEmbeddable":"true","videoSyndicated":"true","safeSearch":"strict","regionCode":"JP","videoDuration":"medium","order":"relevance"})
-                        ids=[x.get("id",{}).get("videoId","") for x in result.get("items",[])]
-                        ids=[v for v in ids if re.fullmatch(r"[A-Za-z0-9_-]{11}",v) and v not in used]
-                        if not ids: continue
-                        details=await yt_api(session,"videos",{"part":"snippet,contentDetails,status","id":",".join(ids)})
-                        for x in details.get("items",[]):
-                            v=x["id"]; status=x.get("status",{}); cd=x.get("contentDetails",{}); sn=x.get("snippet",{})
-                            dur=duration_seconds(cd.get("duration"))
-                            region=cd.get("regionRestriction",{})
-                            if v in used or not 180<=dur<=1200 or not status.get("embeddable") or status.get("privacyStatus")!="public" or sn.get("liveBroadcastContent")!="none": continue
-                            if "JP" in region.get("blocked",[]) or ("allowed" in region and "JP" not in region["allowed"]): continue
-                            if cd.get("contentRating",{}).get("ytRating")=="ytAgeRestricted": continue
-                            if not sn.get("title"): continue
-                            pool.append({"video_id":v,"title":sn["title"][:100],"genre":genre,"duration":dur,"start_offset":0})
-                            used.add(v)
-                            if len(pool)>=target: break
-                        if len(pool)>=target: break
-                    except Exception:
-                        continue
-                groups.append(pool)
-        programs=library_order(groups)
-        if len(programs)>=20:
-            async with lock:
-                # Preserve the current regular program and any queued boundary until it ends.
-                old=regular_program()
-                boundary=old["started_at"]+old["duration"]
-            await asyncio.sleep(max(0,boundary-time.time()))
-            async with lock:
-                TV_PROGRAMS=programs
-                TV_CYCLE=sum(p["duration"] for p in programs)
-                TV_LIBRARY_STATUS={'state':'ready','count':len(programs),'genres':{g:sum(p["genre"]==g for p in programs) for g,_,_ in LIBRARY_GENRES}}
-                await broadcast()
-        else:
-            TV_LIBRARY_STATUS={'state':'fallback','count':len(TV_PROGRAMS),'candidates':len(programs)}
-    except asyncio.CancelledError: raise
-    except Exception:
-        TV_LIBRARY_STATUS={'state':'fallback','count':len(TV_PROGRAMS)}
+        while True:
+            if not tv_storage and auth.configured():
+                try: await restore_tv()
+                except Exception: pass
+            if tv_storage and tv_saved!=tv_dirty:
+                try: await save_tv()
+                except Exception: pass
+            # Collection is separate from the playback and persistence loop.
+            if tv_storage and YT_KEY and (collection is None or collection.done()) and time.time()-tv_last_collect>=86400:
+                collection=asyncio.create_task(collect_library())
+            if players:
+                async with lock:
+                    current_program()
+            # Keep history bounded; do not remove entries inside the repeat window.
+            if len(tv_history)>1200:
+                cutoff=time.time()-REPEAT_SECONDS
+                for k,v in list(tv_history.items()):
+                    if v<cutoff: tv_history.pop(k,None)
+                tv_changed()
+            await asyncio.sleep(5 if tv_storage else 30)
+    finally:
+        if collection:
+            collection.cancel()
+            await asyncio.gather(collection,return_exceptions=True)
 
 async def library_lifecycle(app):
-    task=asyncio.create_task(collect_library())
+    global tv_ready
+    try: await restore_tv()
+    except Exception: pass
+    tv_ready=True
+    task=asyncio.create_task(tv_worker())
     yield
     task.cancel()
     await asyncio.gather(task,return_exceptions=True)
 
 async def library_info(request):
-    return web.json_response(TV_LIBRARY_STATUS,headers={'Cache-Control':'no-store'})
+    return web.json_response({**TV_LIBRARY_STATUS,'count':len(TV_PROGRAMS),'persistent':tv_storage,'history_count':len(tv_history),'last_collect':tv_last_collect,'target':MAX_LIBRARY,'repeat_hours':72},headers={'Cache-Control':'no-store'})
 
 async def propose_video(target,uid,name,identity):
     global validation_busy,next_start
@@ -244,6 +330,7 @@ async def propose_video(target,uid,name,identity):
             if added:
                 if not queue and not custom_program: next_start=p["started_at"]+p["duration"]
                 queue.extend(added)
+                tv_changed()
                 notice(str(len(added))+"本を予約しました！")
             else: notice("放送中・予約済み、または予約上限です。")
             await broadcast()
@@ -304,6 +391,7 @@ async def moderation(request):
         elif action=="stop_tv":
             p=current_program()
             blocked_videos.add(p["video_id"])
+            tv_changed()
             queue[:]=[q for q in queue if q["video_id"] not in blocked_videos]
             tv_suspended=True
             notice("管理者が放送を一時停止しました。")
@@ -312,6 +400,7 @@ async def moderation(request):
             notice("通常放送を再開しました。")
         elif action=="unblock_video":
             blocked_videos.discard(str(d.get("id")))
+            tv_changed()
         else: return auth.response({"error":"不明な操作"},400)
         await broadcast()
     for sock in sockets:
