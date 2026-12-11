@@ -14,7 +14,7 @@ lock = asyncio.Lock()
 
 def snapshot():
     now = time.time()
-    return {k: {**{a: b for a, b in p.items() if a not in ("ws", "last_move", "last_chat", "messages")},
+    return {k: {**{a: b for a, b in p.items() if a not in ("ws", "last_move", "last_chat", "messages", "resident_id")},
                 "messages": [m for m in p["messages"] if m["until"] > now]}
             for k, p in players.items()}
 
@@ -70,6 +70,7 @@ async def socket(request):
                             p["name"] = resident["nickname"]
                             p["avatar"] = resident["avatar"]
                             p["registered"] = True
+                            p["resident_id"] = resident["id"]
                         if len(players) >= 30:
                             await ws.close(code=1013,message=b"Room full")
                             return ws
@@ -124,7 +125,15 @@ async def socket(request):
             await broadcast()
     return ws
 
+async def profile_changed(updated):
+    async with lock:
+        for p in players.values():
+            if p.get("resident_id") == updated["id"]:
+                p["name"] = updated["nickname"]
+        await broadcast()
+
 app = web.Application()
+app["profile_changed"] = profile_changed
 app.router.add_get("/", index)
 app.router.add_get("/ws", socket)
 app.router.add_get("/health", health)
