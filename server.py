@@ -4,6 +4,9 @@ import math
 import os
 import time
 import uuid
+import re
+from urllib.parse import urlsplit, parse_qs
+from aiohttp import ClientSession, ClientTimeout
 from pathlib import Path
 from aiohttp import web
 import auth
@@ -20,7 +23,7 @@ TV_PROGRAMS = [
 ]
 TV_CYCLE = sum(p["duration"] for p in TV_PROGRAMS)
 
-def tv_program():
+def regular_program():
     now = time.time()
     cycle = math.floor((now-TV_EPOCH)/TV_CYCLE)
     started = TV_EPOCH + cycle*TV_CYCLE
@@ -33,6 +36,85 @@ def tv_program():
             return {**p,"started_at":started,"now":now,"next_title":nxt["title"]}
         started += p["duration"]
     return {**order[0],"started_at":started,"now":now,"next_title":order[1]["title"]}
+
+proposal = None
+queued = None
+custom_program = None
+tv_notice = ""
+tv_notice_until = 0
+last_request = {}
+validation_busy = False
+
+def youtube_id(text):
+    for raw in re.findall(r"https?://[^\s<>]+", text):
+        try:
+            u=urlsplit(raw.rstrip(".,!?)、。！）"))
+            if u.hostname in ("youtube.com","www.youtube.com","m.youtube.com"):
+                v=parse_qs(u.query).get("v",[""])[0] if u.path=="/watch" else (u.path.split("/")[2] if re.fullmatch(r"/(?:shorts|embed)/[A-Za-z0-9_-]{11}/?",u.path) else "")
+            elif u.hostname=="youtu.be": v=u.path.strip("/")
+            else: continue
+            if re.fullmatch(r"[A-Za-z0-9_-]{11}",v): return v
+        except ValueError: continue
+    return None
+
+def notice(text):
+    global tv_notice,tv_notice_until
+    tv_notice=text
+    tv_notice_until=time.time()+15
+
+def current_program():
+    global custom_program,queued
+    now=time.time()
+    if custom_program and now>=custom_program["started_at"]+custom_program["duration"]:
+        custom_program=None
+    if queued and now>=queued["started_at"]:
+        if now<queued["started_at"]+queued["duration"]: custom_program=queued
+        queued=None
+    return {**custom_program,"now":now,"next_title":"通常放送"} if custom_program else regular_program()
+
+def settle():
+    global proposal,queued
+    if proposal and time.time()>=proposal["deadline"]:
+        p=current_program()
+        queued={**proposal["program"],"started_at":p["started_at"]+p["duration"]}
+        proposal=None
+        notice("リクエスト承認！ 次の番組として予約しました。")
+
+def tv_program():
+    settle()
+    p=current_program()
+    if queued: p["next_title"]=queued["title"]
+    p["request"]={k:proposal[k] for k in ("id","name","deadline","program")} if proposal else None
+    p["queued"]=queued
+    p["notice"]=tv_notice if time.time()<tv_notice_until else ""
+    return p
+
+async def propose_video(video_id, uid, name, identity):
+    global proposal,validation_busy
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=8)) as session:
+            async with session.get("https://www.youtube.com/oembed",params={"url":"https://www.youtube.com/watch?v="+video_id,"format":"json"}) as res:
+                if res.status!=200: raise ValueError("動画を確認できません")
+                data=await res.json()
+                title=str(data.get("title",""))[:100]
+                if not title: raise ValueError("動画を確認できません")
+        async with lock:
+            settle()
+            if uid not in players or proposal or queued: return
+            p=current_program()
+            if p["video_id"]==video_id:
+                notice("現在放送中の動画です。")
+                return
+            proposal={"id":uuid.uuid4().hex,"name":name,"owner":identity,"deadline":time.time()+30,
+                      "program":{"video_id":video_id,"title":title,"genre":"リクエスト","duration":300,"start_offset":0}}
+            notice("動画リクエスト受付中")
+            await broadcast()
+    except Exception:
+        async with lock:
+            notice("動画を確認できませんでした。別のURLをお試しください。")
+            await broadcast()
+    finally:
+        validation_busy=False
 
 async def television(request):
     return web.json_response(tv_program(),headers={'Cache-Control':'no-store'})
@@ -47,7 +129,7 @@ def snapshot():
             for k, p in players.items()}
 
 async def broadcast():
-    data = {"type": "state", "players": snapshot(), "now": time.time()}
+    data = {"type": "state", "players": snapshot(), "now": time.time(), "tv": tv_program()}
     async def send(p):
         try:
             await asyncio.wait_for(p["ws"].send_json(data), 1)
@@ -62,6 +144,7 @@ async def health(request):
     return web.Response(text="ok")
 
 async def socket(request):
+    global proposal,validation_busy
     ws = web.WebSocketResponse(heartbeat=20, max_msg_size=4096)
     try:
         resident = await auth.resident(request)
@@ -121,14 +204,34 @@ async def socket(request):
                     elif kind == "chat":
                         if now-p["last_chat"] < .35:
                             continue
-                        s = str(d.get("text","")).strip()[:60]
+                        raw = str(d.get("text","")).strip()[:1500]
+                        vid = youtube_id(raw)
+                        s = "📺 動画リクエスト" if vid else raw[:60]
                         if not s:
                             continue
+                        if vid:
+                            settle()
+                            identity = "r:"+str(p["resident_id"]) if p.get("registered") else "g:"+uid
+                            if not proposal and not queued and not validation_busy and time.time()-last_request.get(identity,0)>=60:
+                                last_request[identity]=time.time()
+                                for k,v in list(last_request.items()):
+                                    if time.time()-v>3600: last_request.pop(k,None)
+                                validation_busy=True
+                                asyncio.create_task(propose_video(vid,uid,p["name"],identity))
+                            else:
+                                notice("リクエスト受付中・予約済み、または連続投稿制限中です。")
                         p["last_chat"] = now
                         p["action"] = ""
                         p["action_until"] = 0
                         p["messages"] = ([m for m in p["messages"] if m["until"] > time.time()] +
                                          [{"text":s,"until":time.time()+25}])[-4:]
+                    elif kind == "tv_veto":
+                        settle()
+                        if not proposal or d.get("id") != proposal["id"]: continue
+                        proposal=None
+                        notice("今回は見送りになりました。通常放送を続けます。")
+                        await broadcast()
+                        continue
                     elif kind == "action":
                         action = d.get("action")
                         if not p["registered"] or not isinstance(action,str) or action not in ACTIONS:
