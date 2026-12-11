@@ -61,6 +61,18 @@ async def api(request):
             res=response({"ok":True});res.del_cookie(COOKIE,path="/");return res
         d=await request.json()
         if not isinstance(d,dict): raise ValueError("入力を確認してください。")
+        if action=="profile":
+            p=await resident(request)
+            if not p: return response({"error":"ログインしてください。"},401)
+            name=d.get("nickname")
+            if not isinstance(name,str) or not 1<=len(name.strip())<=16:
+                return response({"error":"表示名は1〜16文字です。"},400)
+            rows=await db("PATCH","tamariba_residents",{"id":"eq."+str(p["id"])},{"nickname":name.strip()})
+            if not rows: return response({"error":"保存できませんでした。"},503)
+            updated=public(rows[0])
+            callback=request.app.get("profile_changed")
+            if callback: await callback(updated)
+            return response({"resident":updated})
         login=str(d.get("login_id","")).strip().lower()
         password=str(d.get("password",""))
         if not re.fullmatch(r"[a-z0-9_.-]{4,32}",login) or not 8<=len(password)<=128:
@@ -96,7 +108,7 @@ async def api(request):
 
 def setup(app):
     app.router.add_get("/api/me",api_me)
-    app.router.add_post("/api/{action:register|login|recover|logout}",api)
+    app.router.add_post("/api/{action:register|login|recover|logout|profile}",api)
 
 async def api_me(request):
     try: return response({"configured":configured(),"resident":await resident(request)})
