@@ -97,8 +97,16 @@ function drawSprite(x,y,a,walking,act,phase,custom,dir){
  const width=height*im.width/im.height;
  const bob=walking&&!act?Math.abs(Math.sin(performance.now()/155))*3:act==='clap'||act==='laugh'?Math.abs(Math.sin(phase*11))*3:0;
  el(x,y+4,Math.min(35,width*.35),4,'rgba(75,64,49,.19)');
- g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(im,x-width/2,y+3-height-bob,width,height);g.restore();
- if(act==='doze'||act==='sleep')tx('Zzz',x+width/2,y-height-2,13,'#758ca3');
+ g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+ // A gentle seated nod: keep the feet fixed and lean slowly, then recover.
+ if(act==='doze'){
+   const t=performance.now()/2800*Math.PI*2;
+   const nod=(1-Math.cos(t))/2;
+   g.translate(x,y+3);g.rotate(.095*nod);g.scale(1,1-.045*nod);
+   g.drawImage(im,-width/2,-height,width,height);
+ }else g.drawImage(im,x-width/2,y+3-height-bob,width,height);
+ g.restore();
+ if(act==='doze'||act==='sleep')tx('Zzz',x+width/2,y-height-2-Math.sin(performance.now()/900)*2,13,'#758ca3');
  return true;
 }
 function avatar(x,y,a,walking=false,act='',phase=0,custom={},dir='front'){
@@ -106,7 +114,7 @@ function avatar(x,y,a,walking=false,act='',phase=0,custom={},dir='front'){
  let o=look(a,custom),col=o.cloth,t=phase*1000,wave=Math.sin(t/100);
  g.save();g.translate(x,y);g.scale(o.size/100*(o.shape==='round'?1.18:o.shape==='slim'?.85:1),o.size/100);
  if(act==='lie'||act==='sleep'){g.translate(0,-10);g.rotate(Math.PI/2);g.translate(0,30)}
- else if(act==='sit'||act==='doze'){g.scale(1,.74)}
+ else if(act==='sit'||act==='doze'){if(act==='doze'){const nod=(1-Math.cos(performance.now()/2800*Math.PI*2))/2;g.rotate(.095*nod);g.scale(1,1-.045*nod)}g.scale(1,.74)}
  else if(act==='bow'){g.translate(0,-8);g.rotate(.24*Math.sin(Math.min(1,phase/2)*Math.PI));g.translate(0,8)}
  else if(act==='surprise'){g.translate(0,-Math.abs(Math.sin(Math.min(1,phase)*Math.PI))*18)}
  else if(act==='laugh'){g.translate(wave*2,-Math.abs(wave)*3)}
@@ -220,7 +228,16 @@ $('profileClose').onclick=()=>{$('profilePanel').hidden=true};
 $('profileSave').onclick=async()=>{let name=$('displayName').value.trim(),b=$('profileSave');if(!name){$('profileNote').textContent='表示名を入力してください。';return}b.disabled=true;try{let d=await api('profile',{nickname:name,avatar:draftAvatar,appearance:getLook()});refreshResident(d.resident);$('profileNote').textContent='保存しました！';$('displayName').value=d.resident.nickname}catch(e){$('profileNote').textContent=e.message}finally{b.disabled=false}};
 const acts=[['👋','手を振る','wave'],['👏','拍手','clap'],['😊','笑う','laugh'],['😮','びっくり','surprise'],['🙇','お辞儀','bow'],['🪑','座る','sit'],['🛌','寝転がる','lie'],['💤','うとうと','doze']];
 acts.forEach(([emoji,label,action])=>{let b=document.createElement('button'),span=document.createElement('span');span.textContent=emoji;b.append(span,document.createTextNode(label));b.onclick=()=>send({type:'action',action});$('actions').appendChild(b)});
-$('message').addEventListener('focus',()=>{if(players[uid]&&actionFor(players[uid]))send({type:'wake'})});
+// Wake only an automatic idle state on local input; do not cancel manual poses.
+let lastIdleWake=0;
+function wakeFromIdle(){
+ const p=players[uid];if(!p||Date.now()/1000+offset-p.active<180)return;
+ if(performance.now()-lastIdleWake<500)return;
+ lastIdleWake=performance.now();send({type:'wake'});
+}
+document.addEventListener('pointerdown',wakeFromIdle,true);
+document.addEventListener('keydown',wakeFromIdle,true);
+$('message').addEventListener('focus',wakeFromIdle);
 function say(s){if(s.trim())send({type:'chat',text:s.trim().slice(0,1500)})}
 ['おいすー！','こんにちは～','ｗｗｗｗ','ありがとう','ナイス👏👏👏'].forEach(s=>{let b=document.createElement('button');b.textContent=s;b.onclick=()=>say(s);$('quick').appendChild(b)});
 $('chat').onsubmit=e=>{e.preventDefault();say($('message').value);$('message').value=''};
