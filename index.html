@@ -168,7 +168,7 @@ function tvSync(force=false){
 }
 function tvCreate(){
  if(tv||!tvRequested||!tvProgram||tvProgram.suspended||$('room').hidden||!window.YT?.Player)return;
- tv=new YT.Player('tvPlayer',{width:'600',height:'338',videoId:tvProgram.video_id,playerVars:{playsinline:1,controls:1,rel:0,origin:location.origin},events:{
+ tv=new YT.Player('tvPlayer',{width:'600',height:'338',videoId:tvProgram.video_id,playerVars:{playsinline:1,controls:1,rel:0,cc_lang_pref:'ja',cc_load_policy:1,hl:'ja',origin:location.origin},events:{
  onReady:e=>{tvReady=true;e.target.mute();if(tvRequested){tvStatus('同期放送｜再生ボタンで視聴できます。');tvSync()}},
  onStateChange:e=>{if(!tvRequested)return;if(e.data===YT.PlayerState.PLAYING){tvStatus('同期放送中｜音量は各自で調整できます。');tvSync()}if(e.data===YT.PlayerState.ENDED){tvStatus('次の放送を確認しています。');tvFetch()}},
  onAutoplayBlocked:()=>tvStatus('動画内の再生ボタンを押してください。放送中の場面に合わせます。'),
