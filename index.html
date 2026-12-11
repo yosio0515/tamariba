@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>TAMARIBA α 0.6</title>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>TAMARIBA α 0.7</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#e7eee4;color:#51483d;font-family:system-ui,sans-serif}main{max-width:1000px;margin:auto;background:#faf7ef;min-height:100dvh}header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;gap:8px}h1{font-size:20px;letter-spacing:3px;color:#527965;margin:0}small{font-size:11px}button,input{font:inherit;border:1px solid #d5cbbb;border-radius:12px;padding:10px;background:#fffdf8;color:#51483d}button{cursor:pointer}button.primary{background:#658e7b;color:white;border:0}#entry{text-align:center;padding:24px 14px}#choices{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:420px;margin:18px auto}#choices button{padding:5px;font-size:29px}#choices .selected{outline:3px solid #699582}#nick{width:min(100%,420px)}#enter{display:block;margin:12px auto;width:min(100%,420px)}canvas{display:block;width:100%;height:auto;touch-action:none;background:#d4e1cc}#quick{display:flex;overflow-x:auto;gap:6px;padding:8px;white-space:nowrap}#quick button{flex:none;font-size:13px;padding:8px 10px}form{display:flex;gap:6px;padding:8px}form input{flex:1;min-width:0;font-size:16px}#notice{padding:5px 12px;font-size:12px;color:#6a7166}#room[hidden],#entry[hidden]{display:none}#status{font-size:12px;color:#658e7b}#muteList{padding:8px;display:flex;gap:5px;overflow:auto}#muteList button{font-size:12px}
 #actions{display:flex;overflow-x:auto;gap:6px;padding:6px 8px;white-space:nowrap}#actions[hidden]{display:none}#actions button{flex:none;min-width:65px;padding:5px 8px;font-size:11px;line-height:1.3}#actions button span{display:block;font-size:22px}#actions button:active{background:#dce9dd}
@@ -35,9 +35,10 @@ main:has(#room:not([hidden]))>header{flex:0 0 auto;padding:8px 12px}
 #profilePanel:not([hidden]){position:fixed;z-index:10;top:8px;left:50%;transform:translateX(-50%);width:calc(100% - 16px);max-height:calc(var(--room-vh,100dvh) - 16px);overflow:auto;box-shadow:0 8px 40px #0005;margin:0!important}
 @media(max-height:480px){#notice{display:none}#roomTools button{padding:3px 7px}#actions button span{display:inline;font-size:15px}#actions button{min-width:0;white-space:nowrap}#tvFrame{width:min(100%,360px)}}
 #requestBar{display:flex;align-items:center;gap:6px;padding:5px 8px;background:#e5ecdf;border-bottom:1px solid #c6d4c5;font-size:11px}#requestBar[hidden]{display:none}#requestText{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#requestBar a{color:#527965;white-space:nowrap}#requestVeto{flex:none;font-size:11px;padding:5px 7px}
-</style></head><body><main><header><h1>TAMARIBA</h1><small id="status">α 0.6</small></header>
+#personPanel,#modPanel{position:fixed;z-index:20;top:8px;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 16px));max-height:calc(var(--room-vh,100dvh) - 16px);overflow:auto;padding:14px;background:#faf7ef;border:1px solid #c9c5b6;border-radius:14px;box-shadow:0 8px 40px #0004}#personPanel[hidden],#modPanel[hidden]{display:none}#personPanel button,#modPanel button{font-size:12px;padding:7px 10px;margin:3px}#modPanel h3{margin:8px 0}#modPanel p{font-size:12px;overflow-wrap:anywhere}#modPanel article{border-top:1px solid #d5cbbb;padding:7px 0;overflow-wrap:anywhere;font-size:13px}#tvHold{min-height:200px;display:grid;place-content:center;text-align:center;color:white;background:#34464b;font-size:14px;padding:12px}#tvHold[hidden]{display:none}#tvFrame iframe[hidden]{display:none}
+</style></head><body><main><header><h1>TAMARIBA</h1><small id="status">α 0.7</small></header>
 <section id="entry"><h2>ただ、そこにいていい。</h2><p>今日のあなたを選んでね。</p><div id="choices"></div><input id="nick" maxlength="16" placeholder="ニックネーム（任意）"><button id="enter" class="primary">あそびにいく →</button><small id="entryNote">登録不要・ゲスト入室できます</small><div id="residentWelcome" hidden style="margin:12px"></div><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px"><button id="registerBtn">住人になる</button><button id="loginBtn">住人の方はこちら</button><button id="residentEnter" hidden class="primary">おかえりなさい・入室</button><button id="logoutBtn" hidden>ログアウト</button></div><div id="account" hidden style="max-width:420px;margin:auto;padding:16px;background:#e7eee4;border-radius:12px;text-align:left"><h3 id="accountTitle"></h3><label>ログインID<input id="loginId" autocomplete="username" maxlength="32" placeholder="半角英数4文字以上" style="width:100%;margin:5px 0 12px"></label><label>パスワード<input id="password" type="password" maxlength="128" style="width:100%;margin:5px 0 12px" placeholder="8文字以上"></label><label id="recoveryLabel" hidden>復旧コード<input id="recovery" autocomplete="off" style="width:100%;margin:5px 0 12px"></label><button id="accountSubmit" class="primary">つづける</button> <button id="accountClose">戻る</button> <button id="recoverBtn">パスワードを忘れた</button><p id="accountNote" role="status" style="overflow-wrap:anywhere;font-size:13px"></p></div></section>
-<section id="room" hidden><div id="world"><div id="tvStage"><div id="tvFrame"><div id="tvPlayer"></div></div><div id="tvControls"><b style="font-size:12px;letter-spacing:1px">TAMARIBA TV</b><button id="tvSound" type="button">🔊 音を出す</button><button id="tvMute" type="button">🔇 消音</button></div><small id="tvNote" role="status">試験放送｜再生ボタンで視聴できます。</small></div><div id="sceneWrap"><canvas id="scene" width="720" height="350" aria-label="テラス。タップで移動"></canvas></div></div><div id="dock"><div id="requestBar" hidden><div id="requestText"></div><a id="requestLink" target="_blank" rel="noopener noreferrer">動画を確認</a><button id="requestVeto" type="button">今回は見送り</button></div><div id="notice">行きたい場所をタップ。相手をタップすると会話をミュートできます。</div><div id="actions" hidden></div><div id="quick"></div><form id="chat"><input id="message" maxlength="1500" placeholder="話したくなったら…（YouTube URLもOK）"><button class="primary">話す</button></form><div id="muteList"></div><div id="roomTools"><button id="saveGuest" style="margin:8px">住人になる・キャラを保存</button><button id="settingsBtn" hidden style="margin:8px">みため・設定</button><button id="leave" type="button" style="margin:8px">入口に戻る</button></div></div><div id="profilePanel" hidden style="margin:8px;padding:14px;background:#e7eee4;border-radius:12px"><canvas id="preview" width="280" height="180"></canvas><div id="wardrobe"></div><button id="resetLook" type="button">外見を初期状態に戻す</button><br><label for="displayName">表示名（1〜16文字）</label><div style="display:flex;gap:6px;margin-top:8px"><input id="displayName" maxlength="16" style="flex:1;min-width:0" autocomplete="off"><button id="profileSave" class="primary">保存</button><button id="profileClose">閉じる</button></div><p id="profileNote" role="status" style="font-size:13px;margin:8px 0 0"></p></div></section></main>
+<section id="room" hidden><div id="world"><div id="tvStage"><div id="tvFrame"><div id="tvPlayer"></div><div id="tvHold" hidden>放送を一時停止しています</div></div><div id="tvControls"><b style="font-size:12px;letter-spacing:1px">TAMARIBA TV</b><button id="tvSound" type="button">🔊 音を出す</button><button id="tvMute" type="button">🔇 消音</button><button id="tvReport" type="button">通報</button></div><small id="tvNote" role="status">試験放送｜再生ボタンで視聴できます。</small></div><div id="sceneWrap"><canvas id="scene" width="720" height="350" aria-label="テラス。タップで移動"></canvas></div></div><div id="dock"><div id="requestBar" hidden><div id="requestText"></div><a id="requestLink" target="_blank" rel="noopener noreferrer">動画を確認</a><button id="requestVeto" type="button">今回は見送り</button></div><div id="notice">行きたい場所をタップ。相手をタップすると会話をミュートできます。</div><div id="actions" hidden></div><div id="quick"></div><form id="chat"><input id="message" maxlength="1500" placeholder="話したくなったら…（YouTube URLもOK）"><button class="primary">話す</button></form><div id="muteList"></div><div id="roomTools"><button id="saveGuest" style="margin:8px">住人になる・キャラを保存</button><button id="settingsBtn" hidden style="margin:8px">みため・設定</button><button id="modOpen" hidden type="button">管理</button><button id="leave" type="button" style="margin:8px">入口に戻る</button></div></div><div id="profilePanel" hidden style="margin:8px;padding:14px;background:#e7eee4;border-radius:12px"><canvas id="preview" width="280" height="180"></canvas><div id="wardrobe"></div><button id="resetLook" type="button">外見を初期状態に戻す</button><br><label for="displayName">表示名（1〜16文字）</label><div style="display:flex;gap:6px;margin-top:8px"><input id="displayName" maxlength="16" style="flex:1;min-width:0" autocomplete="off"><button id="profileSave" class="primary">保存</button><button id="profileClose">閉じる</button></div><p id="profileNote" role="status" style="font-size:13px;margin:8px 0 0"></p></div><div id="personPanel" hidden><h3 id="personName"></h3><button id="personMute">ミュート</button><button id="personReport">通報する</button><button id="personClose">閉じる</button></div><div id="modPanel" hidden><h3>管理者専用</h3><button id="modRefresh">更新</button><button id="modStop">放送停止</button><button id="modResume">放送再開</button><button id="modClose">閉じる</button><p id="modStatus" role="status"></p><div id="modContent"></div></div></section></main>
 <script>
 (()=>{const $=id=>document.getElementById(id),c=$('scene'),W=720,H=520;let g=c.getContext('2d');
 function fitRoom(){
@@ -125,13 +126,14 @@ async function tvFetch(){
   let d=await r.json(),t1=performance.now()/1000;
   if(!tvRequested||generation!==tvGeneration)return;
   if(!/^[A-Za-z0-9_-]{11}$/.test(d.video_id)||!Number.isFinite(d.started_at)||!Number.isFinite(d.now)||!(d.duration>0))throw Error('TV data');
-  tvClock=d.now-(t0+t1)/2;tvProgram=d;updateRequest(d);if(tvReady)tvStatus('次：'+(d.next_title||'番組準備中'));
+  tvClock=d.now-(t0+t1)/2;tvProgram=d;applyHold();updateRequest(d);if(tvReady)tvStatus('次：'+(d.next_title||'番組準備中'));
   tvCreate();tvSync();
  }catch(e){if(tvRequested&&generation===tvGeneration)tvStatus('番組情報を取得できません。再接続します。')}
  finally{tvBusy=false}
 }
+function applyHold(){let stop=!!tvProgram?.suspended;$('tvHold').hidden=!stop;let frame=$('tvFrame').querySelector('iframe')||$('tvPlayer');if(frame)frame.hidden=stop;if(stop&&tvReady){tv.pauseVideo();tvLoaded=''}return stop}
 function tvSync(force=false){
- if(!tvRequested||!tvReady||!tvProgram||document.hidden)return;
+ if(!tvRequested||!tvReady||!tvProgram||document.hidden||applyHold())return;
  let target=tvTarget(),key=tvProgram.video_id+':'+tvProgram.started_at;
  if(tvLoaded!==key){tvLoaded=key;tvLastSeek=performance.now();tv.loadVideoById({videoId:tvProgram.video_id,startSeconds:target});return}
  let state=tv.getPlayerState(),actual=tv.getCurrentTime();
@@ -141,7 +143,7 @@ function tvSync(force=false){
  }
 }
 function tvCreate(){
- if(tv||!tvRequested||!tvProgram||$('room').hidden||!window.YT?.Player)return;
+ if(tv||!tvRequested||!tvProgram||tvProgram.suspended||$('room').hidden||!window.YT?.Player)return;
  tv=new YT.Player('tvPlayer',{width:'600',height:'338',videoId:tvProgram.video_id,playerVars:{playsinline:1,controls:1,rel:0,origin:location.origin},events:{
  onReady:e=>{tvReady=true;e.target.mute();if(tvRequested){tvStatus('同期放送｜再生ボタンで視聴できます。');tvSync()}},
  onStateChange:e=>{if(!tvRequested)return;if(e.data===YT.PlayerState.PLAYING){tvStatus('同期放送中｜音量は各自で調整できます。');tvSync()}if(e.data===YT.PlayerState.ENDED){tvStatus('次の放送を確認しています。');tvFetch()}},
@@ -157,7 +159,7 @@ function tvOpen(){
 }
 function tvClose(){tvRequested=false;requestState=null;renderRequest();tvGeneration++;clearInterval(tvTimer);clearInterval(tvLoop);tvProgram=null;tvLoaded='';if(tvReady&&tv){tv.pauseVideo();tv.mute()}tvSoundOn=false}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tvRequested)tvFetch()});
-$('tvSound').onclick=()=>{if(!tvReady){tvStatus('テレビの準備後にもう一度、音を出すを押してください。');return}tvSoundOn=true;tv.unMute();tv.setVolume(50);tvSync(true);tv.playVideo();tvStatus('音声ON｜スマホでは端末の音量も確認してください。')};
+$('tvSound').onclick=()=>{if(tvProgram?.suspended)return;if(!tvReady){tvStatus('テレビの準備後にもう一度、音を出すを押してください。');return}tvSoundOn=true;tv.unMute();tv.setVolume(50);tvSync(true);tv.playVideo();tvStatus('音声ON｜スマホでは端末の音量も確認してください。')};
 $('tvMute').onclick=()=>{tvSoundOn=false;if(tvReady)tv.mute();tvStatus('消音中')};
 function send(d){if(ws&&ws.readyState===1)ws.send(JSON.stringify(d))}
 let resident=null,asResident=false,mode='register',draftAvatar=0;
@@ -176,7 +178,7 @@ function getLook(){let o={};for(let k of Object.keys(defaults(draftAvatar)))o[k]
 function previewLook(){let p=$('preview'),pg=p.getContext('2d');pg.clearRect(0,0,p.width,p.height);pg.fillStyle='#dce8d9';pg.fillRect(0,0,p.width,p.height);fields.hair.disabled=fields.hairColor.disabled=draftAvatar>=4;$('sizeReadout').textContent=fields.size.value+'%';g.save();let image=document.createElement('canvas');image.width=160;image.height=160;let old=g;g=image.getContext('2d');avatar(80,115,draftAvatar,false,'',0,getLook());g=old;g.restore();pg.imageSmoothingEnabled=true;pg.drawImage(image,40,-15,200,200)}
 $('resetLook').onclick=()=>setLook(draftAvatar,defaults(draftAvatar));
 
-function connect(useResident=false){if(ws)return;asResident=useResident===true;$('enter').disabled=true;$('entryNote').textContent='接続中…';let sock=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/ws');ws=sock;sock.onmessage=e=>{if(ws!==sock)return;let d=JSON.parse(e.data);if(d.type==='welcome'){uid=d.id;send({type:'join',name:$('nick').value,avatar:chosen,resident:asResident});$('saveGuest').hidden=asResident;$('actions').hidden=true;$('entry').hidden=true;$('room').hidden=false;tvOpen()}if(d.type==='state'){if(d.tv)updateRequest(d.tv);players=d.players;offset=d.now-Date.now()/1000;$('actions').hidden=!players[uid]?.registered;$('settingsBtn').hidden=!players[uid]?.registered;if(resident&&players[uid]?.registered&&resident.nickname!==players[uid].name)refreshResident({...resident,nickname:players[uid].name});for(let id of Object.keys(visual))if(!players[id])delete visual[id];$('status').textContent=Object.keys(players).length+'人 滞在中'}};sock.onclose=()=>{if(ws!==sock)return;tvClose();ws=null;players={};visual={};$('actions').hidden=true;$('settingsBtn').hidden=true;$('profilePanel').hidden=true;$('entry').hidden=false;$('room').hidden=true;$('enter').disabled=false;$('entryNote').textContent='接続が終了しました。もう一度入室できます。';$('status').textContent='α 0.6'};sock.onerror=()=>{$('entryNote').textContent='接続エラー。再度お試しください。'}}
+function connect(useResident=false){if(ws)return;asResident=useResident===true;$('enter').disabled=true;$('entryNote').textContent='接続中…';let sock=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/ws');ws=sock;sock.onmessage=e=>{if(ws!==sock)return;let d=JSON.parse(e.data);if(d.type==='welcome'){uid=d.id;send({type:'join',name:$('nick').value,avatar:chosen,resident:asResident});$('saveGuest').hidden=asResident;$('actions').hidden=true;$('entry').hidden=true;$('room').hidden=false;tvOpen();checkAdmin()}if(d.type==='report_result'){alert(d.message)}if(d.type==='state'){if(d.tv){updateRequest(d.tv);if(tvProgram){tvProgram.suspended=d.tv.suspended;applyHold()}}players=d.players;offset=d.now-Date.now()/1000;$('actions').hidden=!players[uid]?.registered;$('settingsBtn').hidden=!players[uid]?.registered;if(resident&&players[uid]?.registered&&resident.nickname!==players[uid].name)refreshResident({...resident,nickname:players[uid].name});for(let id of Object.keys(visual))if(!players[id])delete visual[id];$('status').textContent=Object.keys(players).length+'人 滞在中'}};sock.onclose=()=>{if(ws!==sock)return;tvClose();$('personPanel').hidden=true;$('modPanel').hidden=true;$('modOpen').hidden=true;ws=null;players={};visual={};$('actions').hidden=true;$('settingsBtn').hidden=true;$('profilePanel').hidden=true;$('entry').hidden=false;$('room').hidden=true;$('enter').disabled=false;$('entryNote').textContent='接続が終了しました。もう一度入室できます。';$('status').textContent='α 0.7'};sock.onerror=()=>{$('entryNote').textContent='接続エラー。再度お試しください。'}}
 $('enter').onclick=()=>connect(false);
 function refreshResident(p){resident=p||null;$('residentWelcome').hidden=!resident;$('residentWelcome').textContent=resident?'おかえりなさい、'+resident.nickname+'！':'';$('residentEnter').hidden=!resident;$('logoutBtn').hidden=!resident;$('registerBtn').hidden=!!resident;$('loginBtn').hidden=!!resident;}
 async function api(action,body){let res=await fetch('/api/'+action,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let d=await res.json();if(!res.ok)throw Error(d.error||'通信エラー');return d}
@@ -198,8 +200,43 @@ $('message').addEventListener('focus',()=>{if(players[uid]&&actionFor(players[ui
 function say(s){if(s.trim())send({type:'chat',text:s.trim().slice(0,1500)})}
 ['おいすー！','こんにちは～','ｗｗｗｗ','ありがとう','ナイス👏👏👏'].forEach(s=>{let b=document.createElement('button');b.textContent=s;b.onclick=()=>say(s);$('quick').appendChild(b)});
 $('chat').onsubmit=e=>{e.preventDefault();say($('message').value);$('message').value=''};
+let selectedPerson=null;
+function report(kind,target){
+ const reason=prompt('通報理由を入力してください（200文字まで）。通報内容は管理者のみ確認します。'+(kind==='player'?' 対象の現在表示中の発言も送信されます。':''));
+ if(!reason?.trim())return;
+ send({type:'report',kind,reason:reason.trim().slice(0,200),...(kind==='player'?{target}:{video_id:target})})
+}
+$('personMute').onclick=()=>{if(selectedPerson){if(muted.has(selectedPerson))muted.delete(selectedPerson);else muted.add(selectedPerson);muteUI()}$('personPanel').hidden=true};
+$('personReport').onclick=()=>{if(selectedPerson)report('player',selectedPerson);$('personPanel').hidden=true};
+$('personClose').onclick=()=>{$('personPanel').hidden=true};
+$('tvReport').onclick=()=>{if(tvProgram)report('video',tvProgram.video_id)};
+async function modFetch(action=null,id=null){
+ const res=await fetch('/api/moderation',action?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,id})}:{cache:'no-store'});
+ if(!res.ok)throw Error((await res.json()).error||'管理操作に失敗しました');
+ return res.json()
+}
+async function checkAdmin(){ $('modOpen').hidden=true;if(!asResident)return;try{await modFetch();if(asResident&&!$('room').hidden)$('modOpen').hidden=false}catch(e){} }
+function modButton(parent,label,action,id){let b=document.createElement('button');b.textContent=label;b.onclick=()=>modAction(action,id);parent.append(b)}
+function modLine(parent,text){let p=document.createElement('p');p.textContent=text;parent.append(p)}
+async function modRefresh(){
+ try{
+  const d=await modFetch(),box=$('modContent');box.replaceChildren();$('modStatus').textContent='通報 '+d.reports.length+'件｜滞在 '+d.players.length+'人｜放送 '+(d.tv_suspended?'停止中':'通常');
+  let h=document.createElement('h3');h.textContent='通報一覧';box.append(h);
+  for(const q of d.reports.slice().reverse()){let a=document.createElement('article');box.append(a);modLine(a,new Date(q.time*1000).toLocaleString('ja-JP')+'｜'+q.name+'｜'+q.reason);if(q.messages?.length)modLine(a,'表示中の発言：'+q.messages.join(' / '));if(q.video_id)modLine(a,'動画ID：'+q.video_id);modButton(a,'確認済み','dismiss',q.id)}
+  h=document.createElement('h3');h.textContent='滞在者';box.append(h);
+  for(const p of d.players){let a=document.createElement('article');box.append(a);modLine(a,p.name+(p.resident?'（住人）':'（ゲスト）'));if(p.id!==uid){modButton(a,'退室','kick',p.id);if(p.resident)modButton(a,'一時利用停止','ban',p.id)}}
+  for(const id of d.blocked_residents||[]){let a=document.createElement('article');box.append(a);modLine(a,'停止中の住人ID：'+id);modButton(a,'解除','unban',id)}
+  for(const id of d.blocked_videos||[]){let a=document.createElement('article');box.append(a);modLine(a,'停止動画ID：'+id);modButton(a,'解除','unblock_video',id)}
+ }catch(e){$('modStatus').textContent=e.message}
+}
+async function modAction(action,id){if(['kick','ban','stop_tv'].includes(action)&&!confirm('この管理操作を実行しますか？'))return;try{await modFetch(action,id);await modRefresh();tvFetch()}catch(e){$('modStatus').textContent=e.message}}
+$('modOpen').onclick=()=>{$('modPanel').hidden=false;modRefresh()};
+$('modClose').onclick=()=>{$('modPanel').hidden=true};
+$('modRefresh').onclick=modRefresh;
+$('modStop').onclick=()=>modAction('stop_tv');
+$('modResume').onclick=()=>modAction('resume_tv');
 function muteUI(){let list=$('muteList');list.replaceChildren();for(let id of muted){let b=document.createElement('button');b.textContent=(players[id]?.name||'退出した住人')+'：ミュート解除';b.onclick=()=>{muted.delete(id);muteUI()};list.appendChild(b)}}
-c.onpointerdown=e=>{let r=c.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=170+(e.clientY-r.top)*c.height/r.height;let hit=Object.entries(visual).find(([id,p])=>id!==uid&&players[id]&&Math.hypot(x-p.x*W,y-(p.y*H-24))<30);if(hit){let id=hit[0];if(confirm(players[id].name+' の会話を'+(muted.has(id)?'表示しますか？':'ミュートしますか？'))){if(muted.has(id))muted.delete(id);else muted.add(id);muteUI()}return}send({type:'move',x:x/W,y:y/H})};
+c.onpointerdown=e=>{let r=c.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=170+(e.clientY-r.top)*c.height/r.height;let hit=Object.entries(visual).find(([id,p])=>id!==uid&&players[id]&&Math.hypot(x-p.x*W,y-(p.y*H-24))<30);if(hit){let id=hit[0];selectedPerson=id;$('personName').textContent=players[id].name;$('personMute').textContent=muted.has(id)?'ミュート解除':'ミュート';$('personPanel').hidden=false;return}send({type:'move',x:x/W,y:y/H})};
 const skyKeys=[
  [0,'#34465b','#858681','#596e69',1],[5,'#34465b','#858681','#596e69',1],
  [6.5,'#b7c7d1','#dac7b5','#9eb5a2',.35],[8,'#bfd7d2','#e7d8bd','#98b6a2',0],
