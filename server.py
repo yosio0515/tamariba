@@ -6,6 +6,7 @@ import time
 import uuid
 from pathlib import Path
 from aiohttp import web
+import auth
 
 players = {}
 lock = asyncio.Lock()
@@ -33,6 +34,10 @@ async def health(request):
 
 async def socket(request):
     ws = web.WebSocketResponse(heartbeat=20, max_msg_size=4096)
+    try:
+        resident = await auth.resident(request)
+    except Exception:
+        resident = None
     await ws.prepare(request)
     if len(players) >= 30:
         await ws.close(code=1013, message=b"Room full")
@@ -57,6 +62,16 @@ async def socket(request):
                             continue
                         p["name"] = str(d.get("name", "")).strip()[:16] or "おさんぽさん"
                         p["avatar"] = max(0, min(7, int(d.get("avatar", 0))))
+                        if d.get("resident"):
+                            if not resident:
+                                await ws.close(code=1008,message=b"Login required")
+                                return ws
+                            p["name"] = resident["nickname"]
+                            p["avatar"] = resident["avatar"]
+                            p["registered"] = True
+                        if len(players) >= 30:
+                            await ws.close(code=1013,message=b"Room full")
+                            return ws
                         p["x"] = .44 + (len(players) % 5)*.04
                         players[uid] = p
                     elif uid not in players:
@@ -95,5 +110,6 @@ app = web.Application()
 app.router.add_get("/", index)
 app.router.add_get("/ws", socket)
 app.router.add_get("/health", health)
+auth.setup(app)
 if __name__ == "__main__":
     web.run_app(app,host="0.0.0.0",port=int(os.environ.get("PORT","8000")))
