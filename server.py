@@ -4,6 +4,7 @@ import math
 import os
 import time
 import uuid
+import random
 import re
 from urllib.parse import urlsplit, parse_qs
 from aiohttp import ClientSession, ClientTimeout
@@ -12,6 +13,19 @@ from aiohttp import web
 import auth
 
 players = {}
+GUEST_NAMES = ("ななしさん","おさんぽさん","ひなたさん","のんびりさん","よりみちさん","おひるねさん","そよかぜさん","ふらっとさん","こもれびさん","ぽかぽかさん","まったりさん","ぶらりさん","おちゃさん","ひとやすみさん","きまぐれさん","ほのぼのさん","くもさん","つきみさん","ことりさん","おもちさん")
+
+def guest_name():
+    used = {p["name"] for p in players.values()}
+    available = [n for n in GUEST_NAMES if n not in used]
+    if available:
+        return random.choice(available)
+    base = random.choice(GUEST_NAMES)
+    i = 2
+    while f"{base}{i}" in used:
+        i += 1
+    return f"{base}{i}"
+
 TV_EPOCH = 1767225600
 # Curated trial schedule. start_offset permits a complete event within a long compilation.
 TV_PROGRAMS = [
@@ -172,7 +186,7 @@ async def socket(request):
                     if kind == "join":
                         if uid in players:
                             continue
-                        p["name"] = str(d.get("name", "")).strip()[:16] or "おさんぽさん"
+                        p["name"] = str(d.get("name", "")).strip()[:16] or guest_name()
                         p["avatar"] = max(0, min(7, int(d.get("avatar", 0))))
                         if d.get("resident"):
                             if not resident:
