@@ -35,233 +35,174 @@ TV_PROGRAMS = [
 ]
 TV_CYCLE = sum(p["duration"] for p in TV_PROGRAMS)
 TV_LIBRARY_STATUS = {'state':'fallback','count':len(TV_PROGRAMS)}
-LIBRARY_GENRES = [
-  [
-    "珍発明",
-    4,
-    [
-      "面白い発明 からくり"
+TV_GROUPS = {
+  "バラエティ": {
+    "ドッキリ": [
+      "面白い ドッキリ 日本語字幕",
+      "ほのぼの ドッキリ"
+    ],
+    "コメディ": [
+      "お笑い コント",
+      "海外 コメディ 字幕"
+    ],
+    "珍事件": [
+      "面白い ハプニング 日常"
     ]
-  ],
-  [
-    "珍スポーツ",
-    4,
-    [
-      "世界 珍スポーツ"
-    ]
-  ],
-  [
-    "世界記録",
-    4,
-    [
-      "ギネス 世界記録"
-    ]
-  ],
-  [
-    "ギャンブル",
-    4,
-    [
-      "競馬 名勝負 レース 回顧 | パチンコ スロット 歴史 解説"
-    ]
-  ],
-  [
-    "ドッキリ",
-    4,
-    [
-      "面白い ドッキリ 海外 日本語字幕"
-    ]
-  ],
-  [
-    "工場",
-    4,
-    [
-      "工場見学 製造工程"
-    ]
-  ],
-  [
-    "動物",
-    4,
-    [
-      "動物 面白い"
-    ]
-  ],
-  [
-    "科学",
-    4,
-    [
-      "科学実験"
-    ]
-  ],
-  [
-    "旅行",
-    4,
-    [
-      "世界 街歩き"
-    ]
-  ],
-  [
-    "鉄道",
-    4,
-    [
-      "鉄道 絶景"
-    ]
-  ],
-  [
-    "料理",
-    4,
-    [
-      "世界 屋台料理"
-    ]
-  ],
-  [
-    "修復",
-    4,
-    [
-      "古い道具 修復"
-    ]
-  ],
-  [
-    "レトロ",
-    4,
-    [
-      "昭和 昔の技術"
-    ]
-  ],
-  [
-    "宇宙",
-    4,
-    [
-      "宇宙 地球 解説"
-    ]
-  ],
-  [
-    "自然",
-    4,
-    [
-      "自然 絶景"
-    ]
-  ],
-  [
-    "アート",
-    4,
-    [
-      "アート 制作"
-    ]
-  ],
-  [
-    "癒やし",
-    4,
-    [
-      "水族館 癒やし"
-    ]
-  ],
-  [
-    "歴史",
-    4,
-    [
-      "歴史 雑学"
-    ]
-  ],
-  [
-    "人体",
-    4,
-    [
-      "人体 不思議"
-    ]
-  ],
-  [
-    "DIY",
-    4,
-    [
-      "DIY 工作"
-    ]
-  ],
-  [
-    "ロボット",
-    4,
-    [
-      "ロボット 技術"
-    ]
-  ],
-  [
-    "最新技術",
-    4,
-    [
-      "最新技術 解説"
-    ]
-  ],
-  [
-    "世界の暮らし",
-    4,
-    [
-      "世界 暮らし 紹介"
-    ]
-  ],
-  [
-    "お菓子",
-    4,
-    [
-      "お菓子 作り方"
-    ]
-  ],
-  [
-    "巨大料理",
-    4,
-    [
-      "巨大料理"
-    ]
-  ],
-  [
-    "赤ちゃん動物",
-    4,
-    [
+  },
+  "動物": {
+    "動物": [
+      "犬 猫 面白い",
+      "動物園 動物 日常"
+    ],
+    "赤ちゃん動物": [
       "動物 赤ちゃん"
+    ],
+    "癒やし": [
+      "水族館 生き物"
     ]
-  ],
-  [
-    "マジック",
-    4,
-    [
+  },
+  "グルメ": {
+    "料理": [
+      "台湾 屋台料理",
+      "家庭料理 世界"
+    ],
+    "お菓子": [
+      "和菓子 職人",
+      "ケーキ 作り方"
+    ],
+    "巨大料理": [
+      "巨大料理 大食い"
+    ]
+  },
+  "娯楽": {
+    "ギャンブル": [
+      "競馬 名勝負 回顧",
+      "パチンコ 珍しい演出"
+    ],
+    "ゲーム": [
+      "ゲーム 面白い 珍プレー",
+      "昔のゲーム 紹介"
+    ],
+    "マジック": [
       "マジック 手品"
     ]
-  ],
-  [
-    "ダンス",
-    4,
-    [
-      "ダンス パフォーマンス"
+  },
+  "暮らし": {
+    "ファッション": [
+      "街角 ファッション 世界",
+      "着物 コーディネート"
+    ],
+    "美容": [
+      "メイク プロ 技術",
+      "ヘアアレンジ"
+    ],
+    "インテリア": [
+      "部屋 模様替え",
+      "収納 アイデア"
+    ],
+    "園芸": [
+      "庭 花 ガーデニング"
     ]
-  ],
-  [
-    "ミニチュア",
-    4,
-    [
+  },
+  "スポーツ": {
+    "珍スポーツ": [
+      "世界 珍スポーツ"
+    ],
+    "世界記録": [
+      "ギネス 世界記録"
+    ],
+    "スポーツ": [
+      "野球 珍プレー",
+      "サッカー 名場面",
+      "卓球 スーパー プレー"
+    ]
+  },
+  "知識・科学": {
+    "科学": [
+      "面白い 科学実験"
+    ],
+    "宇宙": [
+      "宇宙 天体"
+    ],
+    "歴史": [
+      "歴史 昔の暮らし"
+    ],
+    "人体": [
+      "人体 不思議"
+    ],
+    "雑学": [
+      "生活 雑学"
+    ],
+    "自然": [
+      "自然 生き物 絶景"
+    ]
+  },
+  "旅行": {
+    "旅行": [
+      "世界 街歩き",
+      "温泉 観光"
+    ],
+    "鉄道": [
+      "鉄道 絶景"
+    ],
+    "世界の暮らし": [
+      "世界の暮らし 紹介",
+      "豪華客船 船内"
+    ]
+  },
+  "趣味・技術": {
+    "珍発明": [
+      "面白い発明 からくり"
+    ],
+    "工場": [
+      "工場見学 製造工程"
+    ],
+    "修復": [
+      "古い道具 修復"
+    ],
+    "DIY": [
+      "DIY 工作"
+    ],
+    "ロボット": [
+      "ロボット 技術"
+    ],
+    "最新技術": [
+      "最新技術 紹介"
+    ],
+    "職人": [
+      "職人 技"
+    ],
+    "車": [
+      "クラシックカー 紹介",
+      "バイク ツーリング"
+    ],
+    "ミニチュア": [
       "ミニチュア 制作"
     ]
-  ],
-  [
-    "コメディ",
-    4,
-    [
-      "コメディ 面白い"
+  },
+  "文化・芸能": {
+    "レトロ": [
+      "昭和 懐かしい CM",
+      "昔の暮らし 映像"
+    ],
+    "ダンス": [
+      "ダンス パフォーマンス"
+    ],
+    "アート": [
+      "アート 制作"
+    ],
+    "伝統文化": [
+      "世界 祭り 伝統文化",
+      "結婚式 世界"
+    ],
+    "音楽": [
+      "楽器 演奏 パフォーマンス"
     ]
-  ],
-  [
-    "職人",
-    4,
-    [
-      "職人 技"
-    ]
-  ],
-  [
-    "雑学",
-    4,
-    [
-      "面白い 雑学"
-    ]
-  ]
-]
-
+  }
+}
+LIBRARY_GENRES = [(genre,4,queries) for group in TV_GROUPS.values() for genre,queries in group.items()]
+GENRE_GROUP = {genre:group for group,genres in TV_GROUPS.items() for genre in genres}
+GENRE_GROUP.update({'ものづくり':'趣味・技術','実験':'知識・科学','競技':'スポーツ'})
 
 # One shared schedule. History records actual scheduled starts, not individual viewing.
 regular_current=None
@@ -270,7 +211,9 @@ tv_history={}
 tv_last_collect=0
 tv_retry_after=0
 tv_collect_errors={}
-tv_collect_version=3
+tv_collect_version=4
+recent_regular=[]
+group_round=[]
 tv_dirty=0
 tv_saved=-1
 tv_storage=False
@@ -286,17 +229,44 @@ def eligible_regular(p):
     title=str(p.get("title","")).lower()
     return 0<p.get("duration",0)<=600 and p.get("video_id")!="B42VCeZ9puw" and not any(k in title for k in ("ビー玉","marble race","marble run","marble league","marbula"))
 
+def program_group(p):
+    title=str(p.get("title","")).lower()
+    if any(k in title for k in ("偏西風","地球の","地球は","自転","公転","大気圏","気圧","季節風","earth rotation","coriolis")):
+        return "知識・科学"
+    return GENRE_GROUP.get(p.get("genre"),"知識・科学")
+
+def title_tokens(p):
+    title=re.sub(r"[\W_]+","",str(p.get("title","")).lower())
+    return {title[i:i+3] for i in range(max(0,len(title)-2))}
+
+def similar_title(a,b):
+    x,y=title_tokens(a),title_tokens(b)
+    return bool(x and y and len(x&y)/min(len(x),len(y))>=.55)
+
 def pick_regular(now,previous=None):
     pool=[p for p in TV_PROGRAMS if p["video_id"] not in blocked_videos]
     if not pool: pool=TV_PROGRAMS
     if previous and len(pool)>1:
         pool=[p for p in pool if p["video_id"]!=previous["video_id"]] or pool
     fresh=[p for p in pool if now-tv_history.get(p["video_id"],0)>=REPEAT_SECONDS]
+    pool=fresh or pool
+    recent=recent_regular[-10:]
+    channels={p.get("channel_id") for p in recent if p.get("channel_id")}
+    available={program_group(p) for p in pool}
+    remaining=available-set(group_round)
+    if not remaining:
+        group_round.clear()
+        remaining=available
+    if previous and len(remaining)>1:
+        remaining.discard(program_group(previous))
+    # Choose categories uniformly, not in proportion to their video count.
+    group=random.choice(sorted(remaining))
+    candidates=[p for p in pool if program_group(p)==group]
+    distinct=[p for p in candidates if (not p.get("channel_id") or p["channel_id"] not in channels) and not any(similar_title(p,q) for q in recent[-5:])]
+    candidates=distinct or candidates
     if not fresh:
-        oldest=sorted(pool,key=lambda p:tv_history.get(p["video_id"],0))
-        fresh=oldest[:max(1,min(5,len(oldest)//5))]
-    different=[p for p in fresh if not previous or p["genre"]!=previous["genre"]]
-    return dict(random.choice(different or fresh))
+        candidates=sorted(candidates,key=lambda p:tv_history.get(p["video_id"],0))[:max(1,min(5,len(candidates)))]
+    return dict(random.choice(candidates))
 
 def mark_played(p):
     tv_history[p["video_id"]]=p["started_at"]
@@ -311,6 +281,10 @@ def regular_program():
         # Do not replay missed programmes after server sleep.
         regular_current={**chosen,"started_at":now}
         mark_played(regular_current)
+        group=program_group(regular_current)
+        if group not in group_round: group_round.append(group)
+        recent_regular.append({k:regular_current.get(k) for k in ("video_id","title","genre","channel_id")})
+        del recent_regular[:-10]
         regular_next=pick_regular(now,regular_current)
     return {**regular_current,"now":now,"next_title":regular_next["title"] if regular_next else "通常放送"}
 
@@ -404,6 +378,8 @@ async def restore_tv():
         if isinstance(d.get("library"),list) and d["library"]:
             TV_PROGRAMS=[p for p in d["library"] if eligible_regular(p)][:MAX_LIBRARY] or TV_PROGRAMS
         tv_history.update(d.get("history",{}))
+        recent_regular[:]=d.get("recent_regular",[])[:10]
+        group_round[:]=[g for g in d.get("group_round",[]) if g in TV_GROUPS]
         regular_current=d.get("current")
         if regular_current and not eligible_regular(regular_current): regular_current=None
         regular_next=d.get("next")
@@ -417,6 +393,7 @@ async def restore_tv():
             tv_retry_after=float(d.get("retry_after",0))
             tv_collect_errors.update(d.get("collect_errors",{}))
         else:
+            regular_next=None
             tv_last_collect=0
             tv_retry_after=float(d.get("retry_after",0))
             tv_changed()
@@ -426,13 +403,26 @@ async def restore_tv():
 async def save_tv():
     global tv_saved
     version=tv_dirty
-    payload={"library":TV_PROGRAMS[:],"history":dict(tv_history),"current":regular_current,"next":regular_next,"custom":custom_program,"next_start":next_start,"queue":queue[:],"last_collect":tv_last_collect,"retry_after":tv_retry_after,"collect_errors":dict(tv_collect_errors),"collect_version":tv_collect_version,"blocked":list(blocked_videos)}
+    payload={"library":TV_PROGRAMS[:],"history":dict(tv_history),"recent_regular":recent_regular[:],"group_round":group_round[:],"current":regular_current,"next":regular_next,"custom":custom_program,"next_start":next_start,"queue":queue[:],"last_collect":tv_last_collect,"retry_after":tv_retry_after,"collect_errors":dict(tv_collect_errors),"collect_version":tv_collect_version,"blocked":list(blocked_videos)}
     await auth.db("PATCH","tamariba_tv_state",{"id":"eq.main"},{"payload":payload})
     tv_saved=version
 
 async def collect_library():
     global tv_last_collect,regular_next,TV_LIBRARY_STATUS,tv_retry_after
     if not YT_KEY: return
+    # Enrich legacy entries with channel IDs using inexpensive videos.list batches.
+    missing=[p for p in TV_PROGRAMS if not p.get("channel_id")]
+    if missing:
+        try:
+            async with ClientSession(timeout=ClientTimeout(total=12)) as session:
+                for i in range(0,len(missing),50):
+                    batch=missing[i:i+50]
+                    data=await yt_api(session,"videos",{"part":"snippet","id":",".join(p["video_id"] for p in batch)})
+                    byid={x["id"]:x.get("snippet",{}).get("channelId","") for x in data.get("items",[])}
+                    for p in batch:
+                        p["channel_id"]=byid.get(p["video_id"],"")
+                    tv_changed()
+        except Exception: pass
     used={p["video_id"] for p in TV_PROGRAMS}
     initial=len(TV_PROGRAMS)<100
     target=min(MAX_LIBRARY-len(TV_PROGRAMS),100-len(TV_PROGRAMS) if initial else 10)
@@ -442,14 +432,22 @@ async def collect_library():
     errors={}
     searches=0
     details_count=0
-    genres=list(LIBRARY_GENRES);random.shuffle(genres)
-    genres.sort(key=lambda item:sum(p["genre"]==item[0] for p in TV_PROGRAMS))
-    genres=genres[:12]
+    from collections import Counter
+    channel_counts=Counter(p.get("channel_id") for p in TV_PROGRAMS if p.get("channel_id"))
+    group_counts=Counter(program_group(p) for p in TV_PROGRAMS)
+    genres=[]
+    group_names=list(TV_GROUPS);random.shuffle(group_names)
+    group_names.sort(key=lambda g:group_counts[g])
+    for group in group_names:
+        options=[x for x in LIBRARY_GENRES if GENRE_GROUP[x[0]]==group]
+        random.shuffle(options)
+        options.sort(key=lambda x:sum(p["genre"]==x[0] for p in TV_PROGRAMS))
+        genres.append(options[0])
     TV_LIBRARY_STATUS={"state":"collecting","count":len(TV_PROGRAMS)}
     async with ClientSession(timeout=ClientTimeout(total=12)) as session:
         for genre,weight,queries in genres:
             if len(found)>=target: break
-            wanted=min(target-len(found),max(1,math.ceil(target*weight/100))) if initial else min(2,target-len(found))
+            wanted=min(target-len(found),max(1,math.ceil(target/len(TV_GROUPS)))) if initial else min(2,target-len(found))
             q=random.choice(queries)
             try:
                 result=await yt_api(session,"search",{"part":"snippet","q":q,"type":"video","maxResults":50,"videoEmbeddable":"true","videoSyndicated":"true","safeSearch":"strict","regionCode":"JP","videoDuration":"any","videoCaption":"closedCaption","relevanceLanguage":"ja","order":random.choice(["relevance","date","viewCount"])})
@@ -460,6 +458,7 @@ async def collect_library():
                 details=await yt_api(session,"videos",{"part":"snippet,contentDetails,status","id":",".join(ids)})
                 candidates=details.get("items",[]);details_count+=len(candidates);random.shuffle(candidates)
                 accepted=0
+                batch_channels=set()
                 for x in candidates:
                     v=x["id"]; status=x.get("status",{}); cd=x.get("contentDetails",{}); sn=x.get("snippet",{})
                     dur=duration_seconds(cd.get("duration"));region=cd.get("regionRestriction",{})
@@ -467,7 +466,13 @@ async def collect_library():
                     if "JP" in region.get("blocked",[]) or ("allowed" in region and "JP" not in region["allowed"]): continue
                     if cd.get("contentRating",{}).get("ytRating")=="ytAgeRestricted" or not sn.get("title") or cd.get("caption")!="true": continue
                     if not eligible_regular({"video_id":v,"title":sn["title"],"duration":dur}): continue
-                    found.append({"video_id":v,"title":sn["title"][:100],"genre":genre,"duration":dur,"start_offset":0});used.add(v);accepted+=1
+                    channel=sn.get("channelId","")
+                    if not channel or channel in batch_channels or channel_counts[channel]>=3: continue
+                    p={"video_id":v,"title":sn["title"][:100],"genre":genre,"duration":dur,"start_offset":0,"channel_id":channel}
+                    if program_group(p)!=GENRE_GROUP[genre]: continue
+                    if any(similar_title(p,q) for q in found): continue
+                    found.append(p);used.add(v);accepted+=1
+                    batch_channels.add(channel);channel_counts[channel]+=1
                     if accepted>=wanted or len(found)>=target: break
             except YouTubeAPIError as e:
                 code=str(e);errors[code]=errors.get(code,0)+1
@@ -483,6 +488,8 @@ async def collect_library():
                 if not candidates: break
                 TV_PROGRAMS.remove(min(candidates,key=lambda q:tv_history.get(q["video_id"],0)))
             TV_PROGRAMS.append(p)
+        if found and regular_current:
+            regular_next=pick_regular(time.time(),regular_current)
         tv_collect_errors.clear();tv_collect_errors.update(errors)
         if found:
             tv_last_collect=time.time()
@@ -532,7 +539,7 @@ async def library_lifecycle(app):
     await asyncio.gather(task,return_exceptions=True)
 
 async def library_info(request):
-    return web.json_response({**TV_LIBRARY_STATUS,'count':len(TV_PROGRAMS),'persistent':tv_storage,'history_count':len(tv_history),'last_collect':tv_last_collect,'target':MAX_LIBRARY,'repeat_hours':72,'api_key_configured':bool(YT_KEY),'collection_errors':dict(tv_collect_errors),'retry_after':tv_retry_after},headers={'Cache-Control':'no-store'})
+    return web.json_response({**TV_LIBRARY_STATUS,'count':len(TV_PROGRAMS),'persistent':tv_storage,'history_count':len(tv_history),'last_collect':tv_last_collect,'target':MAX_LIBRARY,'repeat_hours':72,'group_counts':{g:sum(program_group(p)==g for p in TV_PROGRAMS) for g in TV_GROUPS},'recent_groups':[program_group(p) for p in recent_regular],'group_round':group_round[:],'api_key_configured':bool(YT_KEY),'collection_errors':dict(tv_collect_errors),'retry_after':tv_retry_after},headers={'Cache-Control':'no-store'})
 
 async def propose_video(target,uid,name,identity):
     global validation_busy,next_start
