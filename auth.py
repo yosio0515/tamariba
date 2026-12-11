@@ -16,8 +16,11 @@ def check(p, stored):
 async def db(method, table, params=None, body=None):
     key=os.environ["SUPABASE_SERVICE_ROLE_KEY"]
     url=os.environ["SUPABASE_URL"].rstrip("/")+"/rest/v1/"+table
+    headers={"apikey":key,"Prefer":"return=representation"}
+    if not key.startswith("sb_secret_"):
+        headers["Authorization"]="Bearer "+key
     async with ClientSession(timeout=ClientTimeout(total=10)) as s:
-        async with s.request(method,url,params=params,json=body,headers={"apikey":key,"Authorization":"Bearer "+key,"Prefer":"return=representation"}) as res:
+        async with s.request(method,url,params=params,json=body,headers=headers) as res:
             if res.status==409: raise ValueError("IDはすでに使用されています。")
             if res.status>=400: raise RuntimeError("Database unavailable")
             return await res.json() if res.status!=204 else []
