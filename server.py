@@ -272,7 +272,11 @@ async def moderation(request):
     except Exception: return auth.response({"error":"認証を確認できません"},503)
     if not admin_ok(resident): return auth.response({"error":"管理者権限が必要です"},403)
     if request.method=="GET":
-        return auth.response({"reports":reports,"players":[{"id":uid,"name":p["name"],"resident":bool(p.get("registered"))} for uid,p in players.items()],"tv_suspended":tv_suspended,"blocked_videos":list(blocked_videos),"blocked_residents":list(blocked_residents)})
+        try:
+            rows=await auth.db("GET","tamariba_reports",{"select":"id,payload,reviewed","reviewed":"eq.false","order":"created_at.desc","limit":"200"})
+            saved=[{**row["payload"],"id":row["id"]} for row in reversed(rows)]
+        except Exception: return auth.response({"error":"通報保存先を確認できません"},503)
+        return auth.response({"reports":saved,"players":[{"id":uid,"name":p["name"],"resident":bool(p.get("registered"))} for uid,p in players.items()],"tv_suspended":tv_suspended,"blocked_videos":list(blocked_videos),"blocked_residents":list(blocked_residents)})
     if request.headers.get("Origin") not in (request.scheme+"://"+request.host,"https://"+request.host):
         return auth.response({"error":"Invalid origin"},403)
     try:
@@ -282,7 +286,10 @@ async def moderation(request):
     action=d.get("action"); sockets=[]
     async with lock:
         if action=="dismiss":
-            reports[:]=[r for r in reports if r["id"]!=d.get("id")]
+            try:
+                rid=str(uuid.UUID(str(d.get("id"))))
+                await auth.db("PATCH","tamariba_reports",{"id":"eq."+rid},{"reviewed":True})
+            except Exception: return auth.response({"error":"確認済みを保存できません"},503)
         elif action in ("kick","ban"):
             target=d.get("id"); p=players.get(target) if isinstance(target,str) else None
             if not p: return auth.response({"error":"対象はすでに退出しています"},404)
@@ -311,7 +318,7 @@ async def moderation(request):
         await sock.close(code=1008,message=b"Moderation")
     return auth.response({"ok":True})
 
-def receive_report(uid,p,d):
+async def receive_report(uid,p,d):
     now=time.time()
     identity="r:"+str(p["resident_id"]) if p.get("registered") else "g:"+uid
     if now-report_times.get(identity,0)<30: return "通報は30秒に1回までです。"
@@ -330,9 +337,14 @@ def receive_report(uid,p,d):
     report_times[identity]=now
     for k,v in list(report_times.items()):
         if now-v>3600: report_times.pop(k,None)
-    reports.append({"id":uuid.uuid4().hex,"kind":kind,"reason":reason,"time":now,**item})
-    del reports[:-REPORT_LIMIT]
-    return "通報を受け付けました。"
+    rid=str(uuid.uuid4())
+    payload={"kind":kind,"reason":reason,"time":now,"reporter_resident_id":p.get("resident_id"),"reporter_session":uid,**item}
+    try:
+        await auth.db("POST","tamariba_reports",body={"id":rid,"payload":payload})
+    except Exception:
+        report_times.pop(identity,None)
+        return "通報を保存できませんでした。時間をおいて再度お試しください。"
+    return "通報を保存しました。"
 
 async def television(request):
     return web.json_response(tv_program(),headers={'Cache-Control':'no-store'})
@@ -386,6 +398,11 @@ async def socket(request):
                     continue
                 kind = d.get("type")
                 now = time.monotonic()
+                if kind == "report":
+                    if uid in players:
+                        result=await receive_report(uid,p,d)
+                        await ws.send_json({"type":"report_result","message":result})
+                    continue
                 async with lock:
                     if kind == "join":
                         if uid in players:
@@ -410,10 +427,6 @@ async def socket(request):
                         p["x"] = .44 + (len(players) % 5)*.04
                         players[uid] = p
                     elif uid not in players:
-                        continue
-                    elif kind == "report":
-                        result=receive_report(uid,p,d)
-                        await ws.send_json({"type":"report_result","message":result})
                         continue
                     elif kind == "move":
                         if now-p["last_move"] < .08:
