@@ -367,6 +367,12 @@ async def broadcast():
             pass
     await asyncio.gather(*(send(p) for p in list(players.values())))
 
+CHARACTER_SHEETS={"front":"Pair.png","female":"女性.png","male":"男性.png","drop":"しずくの妖精.png","cotton":"わたげの妖精.png"}
+async def character_sheet(request):
+    filename=CHARACTER_SHEETS.get(request.match_info["sheet"])
+    if not filename: raise web.HTTPNotFound()
+    return web.FileResponse(Path(__file__).with_name(filename),headers={"Cache-Control":"public, max-age=3600"})
+
 async def index(request):
     return web.FileResponse(Path(__file__).with_name("index.html"))
 
@@ -499,6 +505,7 @@ async def profile_changed(updated):
 app = web.Application()
 app["profile_changed"] = profile_changed
 app.router.add_get("/", index)
+app.router.add_get("/characters/{sheet}.png", character_sheet)
 app.router.add_get("/ws", socket)
 app.router.add_get("/health", health)
 app.router.add_get("/api/tv", television)
