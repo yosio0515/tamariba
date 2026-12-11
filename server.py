@@ -58,6 +58,9 @@ regular_current=None
 regular_next=None
 tv_history={}
 tv_last_collect=0
+tv_retry_after=0
+tv_collect_errors={}
+tv_collect_version=2
 tv_dirty=0
 tv_saved=-1
 tv_storage=False
@@ -161,13 +164,24 @@ def duration_seconds(value):
     if not m: return 0
     return sum(int(x or 0)*n for x,n in zip(m.groups(),(86400,3600,60,1)))
 
+class YouTubeAPIError(Exception):
+    pass
+
 async def yt_api(session,resource,params):
     async with session.get("https://www.googleapis.com/youtube/v3/"+resource,params={**params,"key":YT_KEY}) as res:
-        if res.status!=200: raise ValueError("YouTube API error")
+        if res.status!=200:
+            reason="unknown"
+            try:
+                data=await res.json()
+                reason=str(data.get("error",{}).get("errors",[{}])[0].get("reason","unknown"))
+            except Exception: pass
+            # Expose only a bounded error code, never request URL or API key.
+            reason=re.sub(r"[^A-Za-z0-9_]","",reason)[:60] or "unknown"
+            raise YouTubeAPIError(str(res.status)+":"+reason)
         return await res.json()
 
 async def restore_tv():
-    global TV_PROGRAMS,regular_current,regular_next,custom_program,next_start,tv_last_collect,tv_storage,tv_saved
+    global TV_PROGRAMS,regular_current,regular_next,custom_program,next_start,tv_last_collect,tv_storage,tv_saved,tv_retry_after
     rows=await auth.db("GET","tamariba_tv_state",{"id":"eq.main","select":"payload"})
     if not rows: raise RuntimeError("TV state missing")
     d=rows[0]["payload"]
@@ -183,18 +197,23 @@ async def restore_tv():
         queue[:]=d.get("queue",[])[:MAX_QUEUE]
         blocked_videos.update(d.get("blocked",[]))
         tv_last_collect=float(d.get("last_collect",0))
+        if d.get("collect_version")==tv_collect_version:
+            tv_retry_after=float(d.get("retry_after",0))
+            tv_collect_errors.update(d.get("collect_errors",{}))
+        elif len(TV_PROGRAMS)<=5:
+            tv_last_collect=0
         tv_storage=True
         tv_saved=tv_dirty
 
 async def save_tv():
     global tv_saved
     version=tv_dirty
-    payload={"library":TV_PROGRAMS[:],"history":dict(tv_history),"current":regular_current,"next":regular_next,"custom":custom_program,"next_start":next_start,"queue":queue[:],"last_collect":tv_last_collect,"blocked":list(blocked_videos)}
+    payload={"library":TV_PROGRAMS[:],"history":dict(tv_history),"current":regular_current,"next":regular_next,"custom":custom_program,"next_start":next_start,"queue":queue[:],"last_collect":tv_last_collect,"retry_after":tv_retry_after,"collect_errors":dict(tv_collect_errors),"collect_version":tv_collect_version,"blocked":list(blocked_videos)}
     await auth.db("PATCH","tamariba_tv_state",{"id":"eq.main"},{"payload":payload})
     tv_saved=version
 
 async def collect_library():
-    global tv_last_collect,regular_next,TV_LIBRARY_STATUS
+    global tv_last_collect,regular_next,TV_LIBRARY_STATUS,tv_retry_after
     if not YT_KEY: return
     used={p["video_id"] for p in TV_PROGRAMS}
     initial=len(TV_PROGRAMS)<100
@@ -202,6 +221,9 @@ async def collect_library():
     # At capacity, replace least recently broadcast items with new discoveries.
     if target<=0: target=10
     found=[]
+    errors={}
+    searches=0
+    details_count=0
     genres=list(LIBRARY_GENRES);random.shuffle(genres)
     TV_LIBRARY_STATUS={"state":"collecting","count":len(TV_PROGRAMS)}
     async with ClientSession(timeout=ClientTimeout(total=12)) as session:
@@ -211,11 +233,12 @@ async def collect_library():
             q=random.choice(queries)
             try:
                 result=await yt_api(session,"search",{"part":"snippet","q":q,"type":"video","maxResults":50,"videoEmbeddable":"true","videoSyndicated":"true","safeSearch":"strict","regionCode":"JP","videoDuration":"medium","order":random.choice(["relevance","date","viewCount"])})
+                searches+=1
                 ids=[x.get("id",{}).get("videoId","") for x in result.get("items",[])]
                 ids=list(dict.fromkeys(v for v in ids if re.fullmatch(r"[A-Za-z0-9_-]{11}",v) and v not in used and v not in blocked_videos))
                 if not ids: continue
                 details=await yt_api(session,"videos",{"part":"snippet,contentDetails,status","id":",".join(ids)})
-                candidates=details.get("items",[]);random.shuffle(candidates)
+                candidates=details.get("items",[]);details_count+=len(candidates);random.shuffle(candidates)
                 accepted=0
                 for x in candidates:
                     v=x["id"]; status=x.get("status",{}); cd=x.get("contentDetails",{}); sn=x.get("snippet",{})
@@ -225,8 +248,11 @@ async def collect_library():
                     if cd.get("contentRating",{}).get("ytRating")=="ytAgeRestricted" or not sn.get("title"): continue
                     found.append({"video_id":v,"title":sn["title"][:100],"genre":genre,"duration":dur,"start_offset":0});used.add(v);accepted+=1
                     if accepted>=wanted or len(found)>=target: break
-            except Exception:
-                continue
+            except YouTubeAPIError as e:
+                code=str(e);errors[code]=errors.get(code,0)+1
+                if code.startswith(("401:","403:","429:")): break
+            except Exception as e:
+                code=type(e).__name__;errors[code]=errors.get(code,0)+1
     async with lock:
         protected={p["video_id"] for p in (regular_current,regular_next,custom_program) if p}
         protected.update(p["video_id"] for p in queue)
@@ -236,9 +262,14 @@ async def collect_library():
                 if not candidates: break
                 TV_PROGRAMS.remove(min(candidates,key=lambda q:tv_history.get(q["video_id"],0)))
             TV_PROGRAMS.append(p)
-        tv_last_collect=time.time()
+        tv_collect_errors.clear();tv_collect_errors.update(errors)
+        if found:
+            tv_last_collect=time.time()
+            tv_retry_after=0
+        else:
+            tv_retry_after=time.time()+(21600 if any(k.startswith(("401:","403:","429:")) for k in errors) else 3600)
         tv_changed()
-        TV_LIBRARY_STATUS={"state":"ready" if len(TV_PROGRAMS)>5 else "fallback","count":len(TV_PROGRAMS),"added":len(found),"genres":{g:sum(p["genre"]==g for p in TV_PROGRAMS) for g,_,_ in LIBRARY_GENRES}}
+        TV_LIBRARY_STATUS={"state":"ready" if len(TV_PROGRAMS)>5 else "fallback","count":len(TV_PROGRAMS),"added":len(found),"successful_searches":searches,"candidates_checked":details_count,"genres":{g:sum(p["genre"]==g for p in TV_PROGRAMS) for g,_,_ in LIBRARY_GENRES}}
 
 async def tv_worker():
     global tv_storage
@@ -252,7 +283,7 @@ async def tv_worker():
                 try: await save_tv()
                 except Exception: pass
             # Collection is separate from the playback and persistence loop.
-            if tv_storage and YT_KEY and (collection is None or collection.done()) and time.time()-tv_last_collect>=86400:
+            if tv_storage and YT_KEY and (collection is None or collection.done()) and time.time()>=tv_retry_after and time.time()-tv_last_collect>=86400:
                 collection=asyncio.create_task(collect_library())
             if players:
                 async with lock:
@@ -280,7 +311,7 @@ async def library_lifecycle(app):
     await asyncio.gather(task,return_exceptions=True)
 
 async def library_info(request):
-    return web.json_response({**TV_LIBRARY_STATUS,'count':len(TV_PROGRAMS),'persistent':tv_storage,'history_count':len(tv_history),'last_collect':tv_last_collect,'target':MAX_LIBRARY,'repeat_hours':72},headers={'Cache-Control':'no-store'})
+    return web.json_response({**TV_LIBRARY_STATUS,'count':len(TV_PROGRAMS),'persistent':tv_storage,'history_count':len(tv_history),'last_collect':tv_last_collect,'target':MAX_LIBRARY,'repeat_hours':72,'api_key_configured':bool(YT_KEY),'collection_errors':dict(tv_collect_errors),'retry_after':tv_retry_after},headers={'Cache-Control':'no-store'})
 
 async def propose_video(target,uid,name,identity):
     global validation_busy,next_start
