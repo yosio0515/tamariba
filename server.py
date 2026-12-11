@@ -69,6 +69,7 @@ async def socket(request):
                                 return ws
                             p["name"] = resident["nickname"]
                             p["avatar"] = resident["avatar"]
+                            p["appearance"] = resident.get("appearance") or {}
                             p["registered"] = True
                             p["resident_id"] = resident["id"]
                         if len(players) >= 30:
@@ -130,6 +131,8 @@ async def profile_changed(updated):
         for p in players.values():
             if p.get("resident_id") == updated["id"]:
                 p["name"] = updated["nickname"]
+                p["avatar"] = updated["avatar"]
+                p["appearance"] = updated.get("appearance") or {}
         await broadcast()
 
 app = web.Application()
