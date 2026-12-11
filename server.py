@@ -59,7 +59,7 @@ tv_notice_until = 0
 last_request = {}
 validation_busy = False
 YT_KEY = os.environ.get("YOUTUBE_API_KEY","").strip()
-MAX_QUEUE = 100
+MAX_QUEUE = 5
 
 def youtube_id(text):
     for raw in re.findall(r"https?://[^\s<>]+",text):
