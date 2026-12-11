@@ -36,14 +36,29 @@ TV_PROGRAMS = [
     {"video_id":"sHT9FaHtdX8","title":"普通じゃないドミノの連鎖","genre":"実験","duration":240,"start_offset":0},
 ]
 TV_CYCLE = sum(p["duration"] for p in TV_PROGRAMS)
+TV_LIBRARY_STATUS = {'state':'fallback','count':len(TV_PROGRAMS)}
+LIBRARY_GENRES = [
+    ('珍発明',15,['Josephs Machines inventions','colinfurze unusual inventions']),
+    ('競技',15,['Jelles Marble Runs race','world unusual sports competition']),
+    ('工場',10,['how its made manufacturing factory','factory production process']),
+    ('動物',10,['zoo penguin feeding animals','aquarium octopus wildlife']),
+    ('科学',10,['Hevesh5 domino chain reaction','science physics experiment demonstration']),
+    ('旅行',10,['Swiss mountain train cab ride','Japan scenic railway window']),
+    ('料理',5,['street food traditional cooking market']),
+    ('修復',5,['my mechanics tool restoration']),
+    ('レトロ',5,['vintage mechanical technology demonstration']),
+    ('自然宇宙',5,['NASA earth space timelapse','nature geological timelapse']),
+    ('アート',5,['miniature diorama making art']),
+    ('癒やし',5,['aquarium relaxing scenery nature'])
+]
+
 
 def regular_program():
     now = time.time()
     cycle = math.floor((now-TV_EPOCH)/TV_CYCLE)
     started = TV_EPOCH + cycle*TV_CYCLE
-    # Alternate ordering every cycle, avoiding adjacent repeats.
-    order = TV_PROGRAMS if cycle % 2 == 0 else [TV_PROGRAMS[i] for i in (2,0,3,1,4)]
-    next_order = TV_PROGRAMS if (cycle+1) % 2 == 0 else [TV_PROGRAMS[i] for i in (2,0,3,1,4)]
+    order = TV_PROGRAMS
+    next_order = TV_PROGRAMS
     for i,p in enumerate(order):
         if now < started+p["duration"]:
             nxt=order[i+1] if i+1<len(order) else next_order[0]
@@ -112,6 +127,73 @@ async def yt_api(session,resource,params):
     async with session.get("https://www.googleapis.com/youtube/v3/"+resource,params={**params,"key":YT_KEY}) as res:
         if res.status!=200: raise ValueError("YouTube API error")
         return await res.json()
+
+def library_order(groups):
+    # Spread every genre through the cycle; keep deterministic ordering across restarts.
+    pools=[list(g) for g in groups if g]
+    out=[]
+    while any(pools):
+        for pool in pools:
+            if pool: out.append(pool.pop(0))
+    return out
+
+async def collect_library():
+    global TV_PROGRAMS,TV_CYCLE,TV_LIBRARY_STATUS
+    if not YT_KEY: return
+    TV_LIBRARY_STATUS={'state':'collecting','count':len(TV_PROGRAMS)}
+    groups=[]; used=set()
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=12)) as session:
+            for genre,target,queries in LIBRARY_GENRES:
+                pool=[]
+                for query in queries:
+                    try:
+                        result=await yt_api(session,"search",{"part":"snippet","q":query,"type":"video","maxResults":50,"videoEmbeddable":"true","videoSyndicated":"true","safeSearch":"strict","regionCode":"JP","videoDuration":"medium","order":"relevance"})
+                        ids=[x.get("id",{}).get("videoId","") for x in result.get("items",[])]
+                        ids=[v for v in ids if re.fullmatch(r"[A-Za-z0-9_-]{11}",v) and v not in used]
+                        if not ids: continue
+                        details=await yt_api(session,"videos",{"part":"snippet,contentDetails,status","id":",".join(ids)})
+                        for x in details.get("items",[]):
+                            v=x["id"]; status=x.get("status",{}); cd=x.get("contentDetails",{}); sn=x.get("snippet",{})
+                            dur=duration_seconds(cd.get("duration"))
+                            region=cd.get("regionRestriction",{})
+                            if v in used or not 180<=dur<=1200 or not status.get("embeddable") or status.get("privacyStatus")!="public" or sn.get("liveBroadcastContent")!="none": continue
+                            if "JP" in region.get("blocked",[]) or ("allowed" in region and "JP" not in region["allowed"]): continue
+                            if cd.get("contentRating",{}).get("ytRating")=="ytAgeRestricted": continue
+                            if not sn.get("title"): continue
+                            pool.append({"video_id":v,"title":sn["title"][:100],"genre":genre,"duration":dur,"start_offset":0})
+                            used.add(v)
+                            if len(pool)>=target: break
+                        if len(pool)>=target: break
+                    except Exception:
+                        continue
+                groups.append(pool)
+        programs=library_order(groups)
+        if len(programs)>=20:
+            async with lock:
+                # Preserve the current regular program and any queued boundary until it ends.
+                old=regular_program()
+                boundary=old["started_at"]+old["duration"]
+            await asyncio.sleep(max(0,boundary-time.time()))
+            async with lock:
+                TV_PROGRAMS=programs
+                TV_CYCLE=sum(p["duration"] for p in programs)
+                TV_LIBRARY_STATUS={'state':'ready','count':len(programs),'genres':{g:sum(p["genre"]==g for p in programs) for g,_,_ in LIBRARY_GENRES}}
+                await broadcast()
+        else:
+            TV_LIBRARY_STATUS={'state':'fallback','count':len(TV_PROGRAMS),'candidates':len(programs)}
+    except asyncio.CancelledError: raise
+    except Exception:
+        TV_LIBRARY_STATUS={'state':'fallback','count':len(TV_PROGRAMS)}
+
+async def library_lifecycle(app):
+    task=asyncio.create_task(collect_library())
+    yield
+    task.cancel()
+    await asyncio.gather(task,return_exceptions=True)
+
+async def library_info(request):
+    return web.json_response(TV_LIBRARY_STATUS,headers={'Cache-Control':'no-store'})
 
 async def propose_video(target,uid,name,identity):
     global validation_busy,next_start
@@ -319,6 +401,8 @@ app.router.add_get("/", index)
 app.router.add_get("/ws", socket)
 app.router.add_get("/health", health)
 app.router.add_get("/api/tv", television)
+app.router.add_get("/api/tv/library", library_info)
+app.cleanup_ctx.append(library_lifecycle)
 auth.setup(app)
 if __name__ == "__main__":
     web.run_app(app,host="0.0.0.0",port=int(os.environ.get("PORT","8000")))
