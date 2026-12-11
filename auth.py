@@ -24,14 +24,33 @@ async def db(method, table, params=None, body=None):
             if res.status==409: raise ValueError("IDはすでに使用されています。")
             if res.status>=400: raise RuntimeError("Database unavailable")
             return await res.json() if res.status!=204 else []
+def validate_appearance(a):
+    if not isinstance(a,dict): raise ValueError("外見設定が不正です。")
+    out={}
+    options={"shape":["normal","round","slim"],"eye":["round","line","sleepy","dot"],"hair":["short","bob","fluffy","none"],"gender":["free","male","female"],"outfit":["hoodie","shirt","overalls","dress"]}
+    for k,values in options.items():
+        if a.get(k) not in values: raise ValueError("外見設定が不正です。")
+        out[k]=a[k]
+    if type(a.get("size")) is not int or not 80<=a["size"]<=115: raise ValueError("サイズが不正です。")
+    out["size"]=a["size"]
+    for k in ("skin","cloth","hairColor"):
+        v=a.get(k)
+        if not isinstance(v,str) or not re.fullmatch(r"#[0-9a-fA-F]{6}",v): raise ValueError("色が不正です。")
+        out[k]=v
+    return out
+
 def public(p):
-    return {k:p[k] for k in ("id","nickname","avatar")}
+    return {**{k:p[k] for k in ("id","nickname","avatar")}, "appearance":p.get("appearance") or {}}
 async def resident(request):
     token=request.cookies.get(COOKIE,"")
     if not configured() or not token: return None
     rows=await db("GET","tamariba_sessions",{"token_hash":"eq."+digest(token),"expires_at":"gt."+datetime.now(timezone.utc).isoformat(),"select":"resident_id"})
     if not rows: return None
-    rows=await db("GET","tamariba_residents",{"id":"eq."+str(rows[0]["resident_id"]),"select":"id,nickname,avatar"})
+    rid=rows[0]["resident_id"]
+    try:
+        rows=await db("GET","tamariba_residents",{"id":"eq."+str(rid),"select":"id,nickname,avatar,appearance"})
+    except RuntimeError:
+        rows=await db("GET","tamariba_residents",{"id":"eq."+str(rid),"select":"id,nickname,avatar"})
     return rows[0] if rows else None
 def response(data,status=200):
     return web.json_response(data,status=status,headers={"Cache-Control":"no-store"})
@@ -67,7 +86,13 @@ async def api(request):
             name=d.get("nickname")
             if not isinstance(name,str) or not 1<=len(name.strip())<=16:
                 return response({"error":"表示名は1〜16文字です。"},400)
-            rows=await db("PATCH","tamariba_residents",{"id":"eq."+str(p["id"])},{"nickname":name.strip()})
+            patch={"nickname":name.strip()}
+            if "appearance" in d:
+                av=d.get("avatar")
+                if type(av) is not int or not 0<=av<=7: raise ValueError("キャラクターを選択してください。")
+                patch["avatar"]=av
+                patch["appearance"]=validate_appearance(d["appearance"])
+            rows=await db("PATCH","tamariba_residents",{"id":"eq."+str(p["id"])},patch)
             if not rows: return response({"error":"保存できませんでした。"},503)
             updated=public(rows[0])
             callback=request.app.get("profile_changed")
