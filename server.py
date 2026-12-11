@@ -590,7 +590,7 @@ async def socket(request):
                                          [{"text":s,"until":time.time()+25}])[-4:]
                     elif kind == "action":
                         action = d.get("action")
-                        if not p["registered"] or not isinstance(action,str) or action not in ACTIONS:
+                        if not isinstance(action,str) or action not in ACTIONS:
                             continue
                         stamp = time.time()
                         if stamp-p["action_start"] < .25:
