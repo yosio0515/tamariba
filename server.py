@@ -29,8 +29,6 @@ def guest_name():
 TV_EPOCH = 1767225600
 # Curated trial schedule. start_offset permits a complete event within a long compilation.
 TV_PROGRAMS = [
-    {"video_id":"tmlM6e71_9c","title":"全自動で身支度する謎の機械","genre":"珍発明","duration":894,"start_offset":0},
-    {"video_id":"B42VCeZ9puw","title":"冬のビー玉選手権・アイスダッシュ","genre":"競技","duration":474,"start_offset":240},
     {"video_id":"KKiHgBhW8UQ","title":"金属からビリヤードの8番球を作る","genre":"ものづくり","duration":499,"start_offset":0},
     {"video_id":"RUI8KHBGvDw","title":"ペンギンたちのごはん時間","genre":"動物","duration":420,"start_offset":0},
     {"video_id":"sHT9FaHtdX8","title":"普通じゃないドミノの連鎖","genre":"実験","duration":240,"start_offset":0},
@@ -38,18 +36,230 @@ TV_PROGRAMS = [
 TV_CYCLE = sum(p["duration"] for p in TV_PROGRAMS)
 TV_LIBRARY_STATUS = {'state':'fallback','count':len(TV_PROGRAMS)}
 LIBRARY_GENRES = [
-    ('珍発明',15,['Josephs Machines inventions','colinfurze unusual inventions']),
-    ('競技',15,['Jelles Marble Runs race','world unusual sports competition']),
-    ('工場',10,['how its made manufacturing factory','factory production process']),
-    ('動物',10,['zoo penguin feeding animals','aquarium octopus wildlife']),
-    ('科学',10,['Hevesh5 domino chain reaction','science physics experiment demonstration']),
-    ('旅行',10,['Swiss mountain train cab ride','Japan scenic railway window']),
-    ('料理',5,['street food traditional cooking market']),
-    ('修復',5,['my mechanics tool restoration']),
-    ('レトロ',5,['vintage mechanical technology demonstration']),
-    ('自然宇宙',5,['NASA earth space timelapse','nature geological timelapse']),
-    ('アート',5,['miniature diorama making art']),
-    ('癒やし',5,['aquarium relaxing scenery nature'])
+  [
+    "珍発明",
+    4,
+    [
+      "面白い発明 からくり"
+    ]
+  ],
+  [
+    "珍スポーツ",
+    4,
+    [
+      "世界 珍スポーツ"
+    ]
+  ],
+  [
+    "世界記録",
+    4,
+    [
+      "ギネス 世界記録"
+    ]
+  ],
+  [
+    "ギャンブル",
+    4,
+    [
+      "競馬 名勝負 レース 回顧 | パチンコ スロット 歴史 解説"
+    ]
+  ],
+  [
+    "ドッキリ",
+    4,
+    [
+      "面白い ドッキリ 海外 日本語字幕"
+    ]
+  ],
+  [
+    "工場",
+    4,
+    [
+      "工場見学 製造工程"
+    ]
+  ],
+  [
+    "動物",
+    4,
+    [
+      "動物 面白い"
+    ]
+  ],
+  [
+    "科学",
+    4,
+    [
+      "科学実験"
+    ]
+  ],
+  [
+    "旅行",
+    4,
+    [
+      "世界 街歩き"
+    ]
+  ],
+  [
+    "鉄道",
+    4,
+    [
+      "鉄道 絶景"
+    ]
+  ],
+  [
+    "料理",
+    4,
+    [
+      "世界 屋台料理"
+    ]
+  ],
+  [
+    "修復",
+    4,
+    [
+      "古い道具 修復"
+    ]
+  ],
+  [
+    "レトロ",
+    4,
+    [
+      "昭和 昔の技術"
+    ]
+  ],
+  [
+    "宇宙",
+    4,
+    [
+      "宇宙 地球 解説"
+    ]
+  ],
+  [
+    "自然",
+    4,
+    [
+      "自然 絶景"
+    ]
+  ],
+  [
+    "アート",
+    4,
+    [
+      "アート 制作"
+    ]
+  ],
+  [
+    "癒やし",
+    4,
+    [
+      "水族館 癒やし"
+    ]
+  ],
+  [
+    "歴史",
+    4,
+    [
+      "歴史 雑学"
+    ]
+  ],
+  [
+    "人体",
+    4,
+    [
+      "人体 不思議"
+    ]
+  ],
+  [
+    "DIY",
+    4,
+    [
+      "DIY 工作"
+    ]
+  ],
+  [
+    "ロボット",
+    4,
+    [
+      "ロボット 技術"
+    ]
+  ],
+  [
+    "最新技術",
+    4,
+    [
+      "最新技術 解説"
+    ]
+  ],
+  [
+    "世界の暮らし",
+    4,
+    [
+      "世界 暮らし 紹介"
+    ]
+  ],
+  [
+    "お菓子",
+    4,
+    [
+      "お菓子 作り方"
+    ]
+  ],
+  [
+    "巨大料理",
+    4,
+    [
+      "巨大料理"
+    ]
+  ],
+  [
+    "赤ちゃん動物",
+    4,
+    [
+      "動物 赤ちゃん"
+    ]
+  ],
+  [
+    "マジック",
+    4,
+    [
+      "マジック 手品"
+    ]
+  ],
+  [
+    "ダンス",
+    4,
+    [
+      "ダンス パフォーマンス"
+    ]
+  ],
+  [
+    "ミニチュア",
+    4,
+    [
+      "ミニチュア 制作"
+    ]
+  ],
+  [
+    "コメディ",
+    4,
+    [
+      "コメディ 面白い"
+    ]
+  ],
+  [
+    "職人",
+    4,
+    [
+      "職人 技"
+    ]
+  ],
+  [
+    "雑学",
+    4,
+    [
+      "面白い 雑学"
+    ]
+  ]
 ]
 
 
@@ -60,17 +270,21 @@ tv_history={}
 tv_last_collect=0
 tv_retry_after=0
 tv_collect_errors={}
-tv_collect_version=2
+tv_collect_version=3
 tv_dirty=0
 tv_saved=-1
 tv_storage=False
 tv_ready=False
 REPEAT_SECONDS=72*3600
-MAX_LIBRARY=300
+MAX_LIBRARY=1000
 
 def tv_changed():
     global tv_dirty
     tv_dirty+=1
+
+def eligible_regular(p):
+    title=str(p.get("title","")).lower()
+    return 0<p.get("duration",0)<=600 and p.get("video_id")!="B42VCeZ9puw" and not any(k in title for k in ("ビー玉","marble race","marble run","marble league","marbula"))
 
 def pick_regular(now,previous=None):
     pool=[p for p in TV_PROGRAMS if p["video_id"] not in blocked_videos]
@@ -188,10 +402,12 @@ async def restore_tv():
     if not isinstance(d,dict): raise RuntimeError("TV state invalid")
     async with lock:
         if isinstance(d.get("library"),list) and d["library"]:
-            TV_PROGRAMS=d["library"][:MAX_LIBRARY]
+            TV_PROGRAMS=[p for p in d["library"] if eligible_regular(p)][:MAX_LIBRARY] or TV_PROGRAMS
         tv_history.update(d.get("history",{}))
         regular_current=d.get("current")
+        if regular_current and not eligible_regular(regular_current): regular_current=None
         regular_next=d.get("next")
+        if regular_next and not eligible_regular(regular_next): regular_next=None
         custom_program=d.get("custom")
         next_start=d.get("next_start")
         queue[:]=d.get("queue",[])[:MAX_QUEUE]
@@ -200,10 +416,12 @@ async def restore_tv():
         if d.get("collect_version")==tv_collect_version:
             tv_retry_after=float(d.get("retry_after",0))
             tv_collect_errors.update(d.get("collect_errors",{}))
-        elif len(TV_PROGRAMS)<=5:
+        else:
             tv_last_collect=0
+            tv_retry_after=float(d.get("retry_after",0))
+            tv_changed()
         tv_storage=True
-        tv_saved=tv_dirty
+        tv_saved=tv_dirty-1
 
 async def save_tv():
     global tv_saved
@@ -225,6 +443,8 @@ async def collect_library():
     searches=0
     details_count=0
     genres=list(LIBRARY_GENRES);random.shuffle(genres)
+    genres.sort(key=lambda item:sum(p["genre"]==item[0] for p in TV_PROGRAMS))
+    genres=genres[:12]
     TV_LIBRARY_STATUS={"state":"collecting","count":len(TV_PROGRAMS)}
     async with ClientSession(timeout=ClientTimeout(total=12)) as session:
         for genre,weight,queries in genres:
@@ -232,7 +452,7 @@ async def collect_library():
             wanted=min(target-len(found),max(1,math.ceil(target*weight/100))) if initial else min(2,target-len(found))
             q=random.choice(queries)
             try:
-                result=await yt_api(session,"search",{"part":"snippet","q":q,"type":"video","maxResults":50,"videoEmbeddable":"true","videoSyndicated":"true","safeSearch":"strict","regionCode":"JP","videoDuration":"medium","order":random.choice(["relevance","date","viewCount"])})
+                result=await yt_api(session,"search",{"part":"snippet","q":q,"type":"video","maxResults":50,"videoEmbeddable":"true","videoSyndicated":"true","safeSearch":"strict","regionCode":"JP","videoDuration":"any","videoCaption":"closedCaption","relevanceLanguage":"ja","order":random.choice(["relevance","date","viewCount"])})
                 searches+=1
                 ids=[x.get("id",{}).get("videoId","") for x in result.get("items",[])]
                 ids=list(dict.fromkeys(v for v in ids if re.fullmatch(r"[A-Za-z0-9_-]{11}",v) and v not in used and v not in blocked_videos))
@@ -243,9 +463,10 @@ async def collect_library():
                 for x in candidates:
                     v=x["id"]; status=x.get("status",{}); cd=x.get("contentDetails",{}); sn=x.get("snippet",{})
                     dur=duration_seconds(cd.get("duration"));region=cd.get("regionRestriction",{})
-                    if v in used or not 180<=dur<=1200 or not status.get("embeddable") or status.get("privacyStatus")!="public" or sn.get("liveBroadcastContent")!="none": continue
+                    if v in used or not 30<=dur<=600 or not status.get("embeddable") or status.get("privacyStatus")!="public" or sn.get("liveBroadcastContent")!="none": continue
                     if "JP" in region.get("blocked",[]) or ("allowed" in region and "JP" not in region["allowed"]): continue
-                    if cd.get("contentRating",{}).get("ytRating")=="ytAgeRestricted" or not sn.get("title"): continue
+                    if cd.get("contentRating",{}).get("ytRating")=="ytAgeRestricted" or not sn.get("title") or cd.get("caption")!="true": continue
+                    if not eligible_regular({"video_id":v,"title":sn["title"],"duration":dur}): continue
                     found.append({"video_id":v,"title":sn["title"][:100],"genre":genre,"duration":dur,"start_offset":0});used.add(v);accepted+=1
                     if accepted>=wanted or len(found)>=target: break
             except YouTubeAPIError as e:
