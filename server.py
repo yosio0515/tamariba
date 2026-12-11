@@ -111,6 +111,7 @@ def current_program():
 def tv_program():
     p=current_program()
     if queue: p["next_title"]=queue[0]["title"]
+    p["suspended"]=tv_suspended or p["video_id"] in blocked_videos
     p["request"]=None
     p["queued"]=queue[0] if queue else None
     p["queue_count"]=len(queue)
@@ -238,7 +239,7 @@ async def propose_video(target,uid,name,identity):
             existing={q["video_id"] for q in queue}|{p["video_id"]}
             added=[]
             for q in programs:
-                if q["video_id"] not in existing and len(queue)+len(added)<MAX_QUEUE:
+                if q["video_id"] not in existing and q["video_id"] not in blocked_videos and len(queue)+len(added)<MAX_QUEUE:
                     added.append(q);existing.add(q["video_id"])
             if added:
                 if not queue and not custom_program: next_start=p["started_at"]+p["duration"]
@@ -252,6 +253,86 @@ async def propose_video(target,uid,name,identity):
             await broadcast()
     finally:
         validation_busy=False
+
+# Moderation: privileged identity is configured on the server, never by nickname.
+ADMIN_ID=os.getenv("TAMARIBA_ADMIN_ID","").strip()
+REPORT_LIMIT=200
+reports=[]
+report_times={}
+blocked_videos=set()
+blocked_residents=set()
+tv_suspended=False
+
+def admin_ok(resident):
+    return bool(ADMIN_ID and resident and str(resident.get("id"))==ADMIN_ID)
+
+async def moderation(request):
+    global tv_suspended
+    try: resident=await auth.resident(request)
+    except Exception: return auth.response({"error":"認証を確認できません"},503)
+    if not admin_ok(resident): return auth.response({"error":"管理者権限が必要です"},403)
+    if request.method=="GET":
+        return auth.response({"reports":reports,"players":[{"id":uid,"name":p["name"],"resident":bool(p.get("registered"))} for uid,p in players.items()],"tv_suspended":tv_suspended,"blocked_videos":list(blocked_videos),"blocked_residents":list(blocked_residents)})
+    if request.headers.get("Origin") not in (request.scheme+"://"+request.host,"https://"+request.host):
+        return auth.response({"error":"Invalid origin"},403)
+    try:
+        d=await request.json()
+        if not isinstance(d,dict): raise ValueError()
+    except Exception: return auth.response({"error":"入力を確認してください"},400)
+    action=d.get("action"); sockets=[]
+    async with lock:
+        if action=="dismiss":
+            reports[:]=[r for r in reports if r["id"]!=d.get("id")]
+        elif action in ("kick","ban"):
+            target=d.get("id"); p=players.get(target) if isinstance(target,str) else None
+            if not p: return auth.response({"error":"対象はすでに退出しています"},404)
+            if str(p.get("resident_id"))==ADMIN_ID: return auth.response({"error":"管理者は対象にできません"},400)
+            rid=p.get("resident_id")
+            if action=="ban" and rid is not None:
+                blocked_residents.add(str(rid))
+                sockets=[q["ws"] for q in players.values() if q.get("resident_id")==rid]
+            else: sockets=[p["ws"]]
+        elif action=="unban":
+            blocked_residents.discard(str(d.get("id")))
+        elif action=="stop_tv":
+            p=current_program()
+            blocked_videos.add(p["video_id"])
+            queue[:]=[q for q in queue if q["video_id"] not in blocked_videos]
+            tv_suspended=True
+            notice("管理者が放送を一時停止しました。")
+        elif action=="resume_tv":
+            tv_suspended=False
+            notice("通常放送を再開しました。")
+        elif action=="unblock_video":
+            blocked_videos.discard(str(d.get("id")))
+        else: return auth.response({"error":"不明な操作"},400)
+        await broadcast()
+    for sock in sockets:
+        await sock.close(code=1008,message=b"Moderation")
+    return auth.response({"ok":True})
+
+def receive_report(uid,p,d):
+    now=time.time()
+    identity="r:"+str(p["resident_id"]) if p.get("registered") else "g:"+uid
+    if now-report_times.get(identity,0)<30: return "通報は30秒に1回までです。"
+    kind=d.get("kind");reason=str(d.get("reason","")).strip()[:200]
+    if not reason: return "理由を入力してください。"
+    if kind=="player":
+        target=d.get("target")
+        q=players.get(target) if isinstance(target,str) else None
+        if not q or target==uid: return "対象が見つかりません。"
+        item={"target":target,"name":q["name"],"resident_id":q.get("resident_id"),"messages":[m["text"] for m in q["messages"] if m["until"]>now]}
+    elif kind=="video":
+        q=current_program()
+        if d.get("video_id")!=q["video_id"]: return "番組が切り替わりました。"
+        item={"video_id":q["video_id"],"name":q["title"]}
+    else: return "通報対象が不正です。"
+    report_times[identity]=now
+    for k,v in list(report_times.items()):
+        if now-v>3600: report_times.pop(k,None)
+    reports.append({"id":uuid.uuid4().hex,"kind":kind,"reason":reason,"time":now,**item})
+    del reports[:-REPORT_LIMIT]
+    return "通報を受け付けました。"
 
 async def television(request):
     return web.json_response(tv_program(),headers={'Cache-Control':'no-store'})
@@ -315,6 +396,9 @@ async def socket(request):
                             if not resident:
                                 await ws.close(code=1008,message=b"Login required")
                                 return ws
+                            if str(resident["id"]) in blocked_residents:
+                                await ws.close(code=1008,message=b"Moderation")
+                                return ws
                             p["name"] = resident["nickname"]
                             p["avatar"] = resident["avatar"]
                             p["appearance"] = resident.get("appearance") or {}
@@ -326,6 +410,10 @@ async def socket(request):
                         p["x"] = .44 + (len(players) % 5)*.04
                         players[uid] = p
                     elif uid not in players:
+                        continue
+                    elif kind == "report":
+                        result=receive_report(uid,p,d)
+                        await ws.send_json({"type":"report_result","message":result})
                         continue
                     elif kind == "move":
                         if now-p["last_move"] < .08:
@@ -402,6 +490,8 @@ app.router.add_get("/ws", socket)
 app.router.add_get("/health", health)
 app.router.add_get("/api/tv", television)
 app.router.add_get("/api/tv/library", library_info)
+app.router.add_get("/api/moderation", moderation)
+app.router.add_post("/api/moderation", moderation)
 app.cleanup_ctx.append(library_lifecycle)
 auth.setup(app)
 if __name__ == "__main__":
