@@ -9,6 +9,18 @@ from aiohttp import web
 import auth
 
 players = {}
+TV_VIDEO = 'M7lc1UVf-VE'
+TV_DURATION = 1343
+TV_EPOCH = 1767225600  # Fixed UTC epoch; schedule survives server restarts.
+
+def tv_program():
+    now = time.time()
+    started = TV_EPOCH + math.floor((now-TV_EPOCH)/TV_DURATION)*TV_DURATION
+    return {'video_id':TV_VIDEO,'started_at':started,'duration':TV_DURATION,'now':now}
+
+async def television(request):
+    return web.json_response(tv_program(),headers={'Cache-Control':'no-store'})
+
 ACTIONS = {"wave":2,"clap":3,"laugh":2,"surprise":1,"bow":2,"sit":0,"lie":0,"doze":0}
 lock = asyncio.Lock()
 
@@ -140,6 +152,7 @@ app["profile_changed"] = profile_changed
 app.router.add_get("/", index)
 app.router.add_get("/ws", socket)
 app.router.add_get("/health", health)
+app.router.add_get("/api/tv", television)
 auth.setup(app)
 if __name__ == "__main__":
     web.run_app(app,host="0.0.0.0",port=int(os.environ.get("PORT","8000")))
