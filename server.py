@@ -9,14 +9,30 @@ from aiohttp import web
 import auth
 
 players = {}
-TV_VIDEO = 'M7lc1UVf-VE'
-TV_DURATION = 1343
-TV_EPOCH = 1767225600  # Fixed UTC epoch; schedule survives server restarts.
+TV_EPOCH = 1767225600
+# Curated trial schedule. start_offset permits a complete event within a long compilation.
+TV_PROGRAMS = [
+    {"video_id":"tmlM6e71_9c","title":"全自動で身支度する謎の機械","genre":"珍発明","duration":894,"start_offset":0},
+    {"video_id":"B42VCeZ9puw","title":"冬のビー玉選手権・アイスダッシュ","genre":"競技","duration":474,"start_offset":240},
+    {"video_id":"KKiHgBhW8UQ","title":"金属からビリヤードの8番球を作る","genre":"ものづくり","duration":499,"start_offset":0},
+    {"video_id":"RUI8KHBGvDw","title":"ペンギンたちのごはん時間","genre":"動物","duration":420,"start_offset":0},
+    {"video_id":"sHT9FaHtdX8","title":"普通じゃないドミノの連鎖","genre":"実験","duration":240,"start_offset":0},
+]
+TV_CYCLE = sum(p["duration"] for p in TV_PROGRAMS)
 
 def tv_program():
     now = time.time()
-    started = TV_EPOCH + math.floor((now-TV_EPOCH)/TV_DURATION)*TV_DURATION
-    return {'video_id':TV_VIDEO,'started_at':started,'duration':TV_DURATION,'now':now}
+    cycle = math.floor((now-TV_EPOCH)/TV_CYCLE)
+    started = TV_EPOCH + cycle*TV_CYCLE
+    # Alternate ordering every cycle, avoiding adjacent repeats.
+    order = TV_PROGRAMS if cycle % 2 == 0 else [TV_PROGRAMS[i] for i in (2,0,3,1,4)]
+    next_order = TV_PROGRAMS if (cycle+1) % 2 == 0 else [TV_PROGRAMS[i] for i in (2,0,3,1,4)]
+    for i,p in enumerate(order):
+        if now < started+p["duration"]:
+            nxt=order[i+1] if i+1<len(order) else next_order[0]
+            return {**p,"started_at":started,"now":now,"next_title":nxt["title"]}
+        started += p["duration"]
+    return {**order[0],"started_at":started,"now":now,"next_title":order[1]["title"]}
 
 async def television(request):
     return web.json_response(tv_program(),headers={'Cache-Control':'no-store'})
