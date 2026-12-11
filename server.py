@@ -9,6 +9,7 @@ from aiohttp import web
 import auth
 
 players = {}
+ACTIONS = {"wave":2,"clap":3,"laugh":2,"surprise":1,"bow":2,"sit":0,"lie":0,"doze":0}
 lock = asyncio.Lock()
 
 def snapshot():
@@ -44,7 +45,7 @@ async def socket(request):
         return ws
     uid = uuid.uuid4().hex
     p = {"ws": ws, "name": "おさんぽさん", "avatar": 0, "x": 0.5, "y": 0.85,
-         "last_move": 0, "last_chat": 0, "messages": [], "active": time.time()}
+         "last_move": 0, "last_chat": 0, "messages": [], "active": time.time(), "action": "", "action_until": 0, "action_start": 0, "registered": False}
     try:
         await ws.send_json({"type": "welcome", "id": uid})
         async for msg in ws:
@@ -85,6 +86,8 @@ async def socket(request):
                         p["x"] = max(.045,min(.955,x))
                         p["y"] = max(.46,min(.92,y))
                         p["last_move"] = now
+                        p["action"] = ""
+                        p["action_until"] = 0
                     elif kind == "chat":
                         if now-p["last_chat"] < .35:
                             continue
@@ -92,8 +95,23 @@ async def socket(request):
                         if not s:
                             continue
                         p["last_chat"] = now
+                        p["action"] = ""
+                        p["action_until"] = 0
                         p["messages"] = ([m for m in p["messages"] if m["until"] > time.time()] +
                                          [{"text":s,"until":time.time()+25}])[-4:]
+                    elif kind == "action":
+                        action = d.get("action")
+                        if not p["registered"] or not isinstance(action,str) or action not in ACTIONS:
+                            continue
+                        stamp = time.time()
+                        if stamp-p["action_start"] < .25:
+                            continue
+                        p["action"] = action
+                        p["action_start"] = stamp
+                        p["action_until"] = stamp+ACTIONS[action] if ACTIONS[action] else 0
+                    elif kind == "wake":
+                        p["action"] = ""
+                        p["action_until"] = 0
                     else:
                         continue
                     p["active"] = time.time()
