@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>TAMARIBA α 0.5.5</title>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>TAMARIBA α 0.6</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#e7eee4;color:#51483d;font-family:system-ui,sans-serif}main{max-width:1000px;margin:auto;background:#faf7ef;min-height:100dvh}header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;gap:8px}h1{font-size:20px;letter-spacing:3px;color:#527965;margin:0}small{font-size:11px}button,input{font:inherit;border:1px solid #d5cbbb;border-radius:12px;padding:10px;background:#fffdf8;color:#51483d}button{cursor:pointer}button.primary{background:#658e7b;color:white;border:0}#entry{text-align:center;padding:24px 14px}#choices{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:420px;margin:18px auto}#choices button{padding:5px;font-size:29px}#choices .selected{outline:3px solid #699582}#nick{width:min(100%,420px)}#enter{display:block;margin:12px auto;width:min(100%,420px)}canvas{display:block;width:100%;height:auto;touch-action:none;background:#d4e1cc}#quick{display:flex;overflow-x:auto;gap:6px;padding:8px;white-space:nowrap}#quick button{flex:none;font-size:13px;padding:8px 10px}form{display:flex;gap:6px;padding:8px}form input{flex:1;min-width:0;font-size:16px}#notice{padding:5px 12px;font-size:12px;color:#6a7166}#room[hidden],#entry[hidden]{display:none}#status{font-size:12px;color:#658e7b}#muteList{padding:8px;display:flex;gap:5px;overflow:auto}#muteList button{font-size:12px}
 #actions{display:flex;overflow-x:auto;gap:6px;padding:6px 8px;white-space:nowrap}#actions[hidden]{display:none}#actions button{flex:none;min-width:65px;padding:5px 8px;font-size:11px;line-height:1.3}#actions button span{display:block;font-size:22px}#actions button:active{background:#dce9dd}
@@ -35,7 +35,7 @@ main:has(#room:not([hidden]))>header{flex:0 0 auto;padding:8px 12px}
 #profilePanel:not([hidden]){position:fixed;z-index:10;top:8px;left:50%;transform:translateX(-50%);width:calc(100% - 16px);max-height:calc(var(--room-vh,100dvh) - 16px);overflow:auto;box-shadow:0 8px 40px #0005;margin:0!important}
 @media(max-height:480px){#notice{display:none}#roomTools button{padding:3px 7px}#actions button span{display:inline;font-size:15px}#actions button{min-width:0;white-space:nowrap}#tvFrame{width:min(100%,360px)}}
 #requestBar{display:flex;align-items:center;gap:6px;padding:5px 8px;background:#e5ecdf;border-bottom:1px solid #c6d4c5;font-size:11px}#requestBar[hidden]{display:none}#requestText{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#requestBar a{color:#527965;white-space:nowrap}#requestVeto{flex:none;font-size:11px;padding:5px 7px}
-</style></head><body><main><header><h1>TAMARIBA</h1><small id="status">α 0.5.5</small></header>
+</style></head><body><main><header><h1>TAMARIBA</h1><small id="status">α 0.6</small></header>
 <section id="entry"><h2>ただ、そこにいていい。</h2><p>今日のあなたを選んでね。</p><div id="choices"></div><input id="nick" maxlength="16" placeholder="ニックネーム（任意）"><button id="enter" class="primary">あそびにいく →</button><small id="entryNote">登録不要・ゲスト入室できます</small><div id="residentWelcome" hidden style="margin:12px"></div><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px"><button id="registerBtn">住人になる</button><button id="loginBtn">住人の方はこちら</button><button id="residentEnter" hidden class="primary">おかえりなさい・入室</button><button id="logoutBtn" hidden>ログアウト</button></div><div id="account" hidden style="max-width:420px;margin:auto;padding:16px;background:#e7eee4;border-radius:12px;text-align:left"><h3 id="accountTitle"></h3><label>ログインID<input id="loginId" autocomplete="username" maxlength="32" placeholder="半角英数4文字以上" style="width:100%;margin:5px 0 12px"></label><label>パスワード<input id="password" type="password" maxlength="128" style="width:100%;margin:5px 0 12px" placeholder="8文字以上"></label><label id="recoveryLabel" hidden>復旧コード<input id="recovery" autocomplete="off" style="width:100%;margin:5px 0 12px"></label><button id="accountSubmit" class="primary">つづける</button> <button id="accountClose">戻る</button> <button id="recoverBtn">パスワードを忘れた</button><p id="accountNote" role="status" style="overflow-wrap:anywhere;font-size:13px"></p></div></section>
 <section id="room" hidden><div id="world"><div id="tvStage"><div id="tvFrame"><div id="tvPlayer"></div></div><div id="tvControls"><b style="font-size:12px;letter-spacing:1px">TAMARIBA TV</b><button id="tvSound" type="button">🔊 音を出す</button><button id="tvMute" type="button">🔇 消音</button></div><small id="tvNote" role="status">試験放送｜再生ボタンで視聴できます。</small></div><div id="sceneWrap"><canvas id="scene" width="720" height="350" aria-label="テラス。タップで移動"></canvas></div></div><div id="dock"><div id="requestBar" hidden><div id="requestText"></div><a id="requestLink" target="_blank" rel="noopener noreferrer">動画を確認</a><button id="requestVeto" type="button">今回は見送り</button></div><div id="notice">行きたい場所をタップ。相手をタップすると会話をミュートできます。</div><div id="actions" hidden></div><div id="quick"></div><form id="chat"><input id="message" maxlength="1500" placeholder="話したくなったら…（YouTube URLもOK）"><button class="primary">話す</button></form><div id="muteList"></div><div id="roomTools"><button id="saveGuest" style="margin:8px">住人になる・キャラを保存</button><button id="settingsBtn" hidden style="margin:8px">みため・設定</button><button id="leave" type="button" style="margin:8px">入口に戻る</button></div></div><div id="profilePanel" hidden style="margin:8px;padding:14px;background:#e7eee4;border-radius:12px"><canvas id="preview" width="280" height="180"></canvas><div id="wardrobe"></div><button id="resetLook" type="button">外見を初期状態に戻す</button><br><label for="displayName">表示名（1〜16文字）</label><div style="display:flex;gap:6px;margin-top:8px"><input id="displayName" maxlength="16" style="flex:1;min-width:0" autocomplete="off"><button id="profileSave" class="primary">保存</button><button id="profileClose">閉じる</button></div><p id="profileNote" role="status" style="font-size:13px;margin:8px 0 0"></p></div></section></main>
 <script>
@@ -176,7 +176,7 @@ function getLook(){let o={};for(let k of Object.keys(defaults(draftAvatar)))o[k]
 function previewLook(){let p=$('preview'),pg=p.getContext('2d');pg.clearRect(0,0,p.width,p.height);pg.fillStyle='#dce8d9';pg.fillRect(0,0,p.width,p.height);fields.hair.disabled=fields.hairColor.disabled=draftAvatar>=4;$('sizeReadout').textContent=fields.size.value+'%';g.save();let image=document.createElement('canvas');image.width=160;image.height=160;let old=g;g=image.getContext('2d');avatar(80,115,draftAvatar,false,'',0,getLook());g=old;g.restore();pg.imageSmoothingEnabled=true;pg.drawImage(image,40,-15,200,200)}
 $('resetLook').onclick=()=>setLook(draftAvatar,defaults(draftAvatar));
 
-function connect(useResident=false){if(ws)return;asResident=useResident===true;$('enter').disabled=true;$('entryNote').textContent='接続中…';let sock=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/ws');ws=sock;sock.onmessage=e=>{if(ws!==sock)return;let d=JSON.parse(e.data);if(d.type==='welcome'){uid=d.id;send({type:'join',name:$('nick').value,avatar:chosen,resident:asResident});$('saveGuest').hidden=asResident;$('actions').hidden=true;$('entry').hidden=true;$('room').hidden=false;tvOpen()}if(d.type==='state'){if(d.tv)updateRequest(d.tv);players=d.players;offset=d.now-Date.now()/1000;$('actions').hidden=!players[uid]?.registered;$('settingsBtn').hidden=!players[uid]?.registered;if(resident&&players[uid]?.registered&&resident.nickname!==players[uid].name)refreshResident({...resident,nickname:players[uid].name});for(let id of Object.keys(visual))if(!players[id])delete visual[id];$('status').textContent=Object.keys(players).length+'人 滞在中'}};sock.onclose=()=>{if(ws!==sock)return;tvClose();ws=null;players={};visual={};$('actions').hidden=true;$('settingsBtn').hidden=true;$('profilePanel').hidden=true;$('entry').hidden=false;$('room').hidden=true;$('enter').disabled=false;$('entryNote').textContent='接続が終了しました。もう一度入室できます。';$('status').textContent='α 0.5.5'};sock.onerror=()=>{$('entryNote').textContent='接続エラー。再度お試しください。'}}
+function connect(useResident=false){if(ws)return;asResident=useResident===true;$('enter').disabled=true;$('entryNote').textContent='接続中…';let sock=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/ws');ws=sock;sock.onmessage=e=>{if(ws!==sock)return;let d=JSON.parse(e.data);if(d.type==='welcome'){uid=d.id;send({type:'join',name:$('nick').value,avatar:chosen,resident:asResident});$('saveGuest').hidden=asResident;$('actions').hidden=true;$('entry').hidden=true;$('room').hidden=false;tvOpen()}if(d.type==='state'){if(d.tv)updateRequest(d.tv);players=d.players;offset=d.now-Date.now()/1000;$('actions').hidden=!players[uid]?.registered;$('settingsBtn').hidden=!players[uid]?.registered;if(resident&&players[uid]?.registered&&resident.nickname!==players[uid].name)refreshResident({...resident,nickname:players[uid].name});for(let id of Object.keys(visual))if(!players[id])delete visual[id];$('status').textContent=Object.keys(players).length+'人 滞在中'}};sock.onclose=()=>{if(ws!==sock)return;tvClose();ws=null;players={};visual={};$('actions').hidden=true;$('settingsBtn').hidden=true;$('profilePanel').hidden=true;$('entry').hidden=false;$('room').hidden=true;$('enter').disabled=false;$('entryNote').textContent='接続が終了しました。もう一度入室できます。';$('status').textContent='α 0.6'};sock.onerror=()=>{$('entryNote').textContent='接続エラー。再度お試しください。'}}
 $('enter').onclick=()=>connect(false);
 function refreshResident(p){resident=p||null;$('residentWelcome').hidden=!resident;$('residentWelcome').textContent=resident?'おかえりなさい、'+resident.nickname+'！':'';$('residentEnter').hidden=!resident;$('logoutBtn').hidden=!resident;$('registerBtn').hidden=!!resident;$('loginBtn').hidden=!!resident;}
 async function api(action,body){let res=await fetch('/api/'+action,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let d=await res.json();if(!res.ok)throw Error(d.error||'通信エラー');return d}
@@ -200,10 +200,59 @@ function say(s){if(s.trim())send({type:'chat',text:s.trim().slice(0,1500)})}
 $('chat').onsubmit=e=>{e.preventDefault();say($('message').value);$('message').value=''};
 function muteUI(){let list=$('muteList');list.replaceChildren();for(let id of muted){let b=document.createElement('button');b.textContent=(players[id]?.name||'退出した住人')+'：ミュート解除';b.onclick=()=>{muted.delete(id);muteUI()};list.appendChild(b)}}
 c.onpointerdown=e=>{let r=c.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=170+(e.clientY-r.top)*c.height/r.height;let hit=Object.entries(visual).find(([id,p])=>id!==uid&&players[id]&&Math.hypot(x-p.x*W,y-(p.y*H-24))<30);if(hit){let id=hit[0];if(confirm(players[id].name+' の会話を'+(muted.has(id)?'表示しますか？':'ミュートしますか？'))){if(muted.has(id))muted.delete(id);else muted.add(id);muteUI()}return}send({type:'move',x:x/W,y:y/H})};
-function tree(x,y){rr(x-5,y,10,38,4,'#a18562');el(x,y-9,29,30,'#86aa8c');el(x-9,y-18,17,18,'#a6c49b')}
+const skyKeys=[
+ [0,'#34465b','#858681','#596e69',1],[5,'#34465b','#858681','#596e69',1],
+ [6.5,'#b7c7d1','#dac7b5','#9eb5a2',.35],[8,'#bfd7d2','#e7d8bd','#98b6a2',0],
+ [16,'#bfd7d2','#e7d8bd','#98b6a2',0],[17.5,'#c8a5a0','#d9b99c','#9b9c82',.25],
+ [19,'#34465b','#858681','#596e69',1],[24,'#34465b','#858681','#596e69',1]
+];
+let atmosphere={night:0,season:'winter',ground:'#bfd7d2',deck:'#e7d8bd',leaf:'#98b6a2'},atmosphereStamp=-Infinity;
+function mixColor(a,b,t){
+ const x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16);
+ return '#'+[16,8,0].map(k=>Math.round(((x>>k)&255)*(1-t)+((y>>k)&255)*t).toString(16).padStart(2,'0')).join('')
+}
+function updateAtmosphere(){
+ const stamp=performance.now();if(stamp-atmosphereStamp<1000)return;atmosphereStamp=stamp;
+ const date=new Date(Date.now()+offset*1000+9*3600000);
+ const h=date.getUTCHours()+date.getUTCMinutes()/60+date.getUTCSeconds()/3600,m=date.getUTCMonth()+1;
+ const season=m>=3&&m<=5?'spring':m>=6&&m<=8?'summer':m>=9&&m<=11?'autumn':'winter';
+ let i=0;while(i<skyKeys.length-2&&h>=skyKeys[i+1][0])i++;
+ const a=skyKeys[i],b=skyKeys[i+1],u=(h-a[0])/(b[0]-a[0]),t=u*u*(3-2*u);
+ const night=a[4]+(b[4]-a[4])*t;
+ const seasonal={winter:'#dce8e5',spring:'#c7d5b8',summer:'#87b78c',autumn:'#c6ad83'}[season];
+ const leaves={winter:'#a8bec0',spring:'#dfa9b8',summer:'#75a77c',autumn:'#be8459'}[season];
+ atmosphere={night,season,ground:mixColor(mixColor(a[1],b[1],t),seasonal,.45*(1-night)),deck:mixColor(a[2],b[2],t),leaf:mixColor(leaves,'#536267',night*.75)};
+ const bg=atmosphere.deck;
+ for(const id of ['world','tvStage','sceneWrap'])$(id).style.backgroundColor=bg;
+ $('tvStage').style.borderColor=atmosphere.ground;
+}
+function tree(x,y){
+ rr(x-5,y,10,38,4,mixColor('#a18562','#625b56',atmosphere.night));
+ el(x,y-9,29,30,atmosphere.leaf);el(x-9,y-18,17,18,mixColor(atmosphere.leaf,'#f2eadf',.3));
+ if(atmosphere.season==='winter'){el(x-8,y-31,15,5,'#eef5f3');el(x+12,y-24,12,4,'#eef5f3')}
+}
+function lamps(){
+ for(const x of [27,693]){
+  const y=245;
+  if(atmosphere.night>.01){const glow=g.createRadialGradient(x,y,2,x,y,85);glow.addColorStop(0,'rgba(255,216,132,'+(atmosphere.night*.42)+')');glow.addColorStop(1,'rgba(255,216,132,0)');g.fillStyle=glow;g.fillRect(x-85,y-85,170,170)}
+  rr(x-2,y,4,65,2,'#827361');rr(x-8,y-9,16,15,4,mixColor('#d4ccb3','#ffe2a4',atmosphere.night));rr(x-10,y-12,20,4,2,'#73695d');
+ }
+}
+const flakes=Array.from({length:25},(_,i)=>({x:(i*173.37)%720,y:(i*79.61)%350,s:6+(i%5)*2,r:1+(i%3)*.45,phase:i*2.17}));
+function weather(){
+ if(!['winter','spring','autumn'].includes(atmosphere.season))return;
+ const sec=performance.now()/1000, winter=atmosphere.season==='winter';
+ for(const f of flakes.slice(0,winter?25:12)){
+  const x=(f.x+Math.sin(sec*.35+f.phase)*12+720)%720,y=170+(f.y+sec*f.s)%350;
+  if(winter)el(x,y,f.r,f.r,'rgba(255,255,255,.78)');
+  else {g.save();g.translate(x,y);g.rotate(sec*.25+f.phase);el(0,0,3,1.7,atmosphere.season==='spring'?'rgba(244,180,198,.75)':'rgba(189,111,58,.7)');g.restore()}
+ }
+}
+
 function wrap(s){let lines=[''];for(let ch of s){let i=lines.length-1;if(g.measureText(lines[i]+ch).width>174&&lines[i])lines.push(ch);else lines[i]+=ch}return lines}
-function draw(){g.setTransform(1,0,0,1,0,-170);g.fillStyle='#b8cfb5';g.fillRect(0,0,W,H);rr(10,10,700,500,26,'#e7d8bd');for(let y=20;y<H;y+=24){g.strokeStyle='#d2bf9f';g.beginPath();g.moveTo(16,y);g.lineTo(704,y);g.stroke()}
+function draw(){updateAtmosphere();g.setTransform(1,0,0,1,0,-170);g.fillStyle=atmosphere.ground;g.fillRect(0,0,W,H);rr(10,10,700,500,26,atmosphere.deck);for(let y=20;y<H;y+=24){g.strokeStyle=mixColor('#d2bf9f','#6f7474',atmosphere.night);g.beginPath();g.moveTo(16,y);g.lineTo(704,y);g.stroke()}
 tree(48,456);tree(674,456);rr(190,250,340,120,35,'#c8bba6');for(let x of [235,315,395,475])el(x,278,26,17,'#f1e8d6');rr(32,235,110,54,12,'#99b9a6');rr(578,235,110,54,12,'#cbaeba');el(100,352,32,21,'#ae8f69');el(615,350,32,21,'#ae8f69');
+if(atmosphere.night>.01){g.fillStyle='rgba(28,42,62,'+(atmosphere.night*.23)+')';g.fillRect(10,170,700,350)}lamps();weather();
 let arr=Object.entries(players);for(let [id,p] of arr){let v=visual[id]||(visual[id]={x:p.x,y:p.y});v.x+=(p.x-v.x)*.009;v.y+=(p.y-v.y)*.009}arr.sort((a,b)=>visual[a[0]].y-visual[b[0]].y);
 for(let [id,p] of arr){let v=visual[id],x=v.x*W,y=v.y*H;avatar(x,y,p.avatar,Math.hypot(v.x-p.x,v.y-p.y)>.003,actionFor(p),Math.max(0,Date.now()/1000+offset-(p.action_start||p.active)),p.appearance);tx(p.name,x,y+18,12,id===uid?'#31745d':'#6f665b')}
 for(let [id,p] of arr){if(muted.has(id))continue;let v=visual[id],x=v.x*W,y=v.y*H-70*(p.appearance?.size||100)/100;let messages=p.messages.filter(m=>m.until>Date.now()/1000+offset).slice(-4);g.font='14px system-ui';for(let m of messages.reverse()){let lines=wrap(m.text),h=lines.length*18+10,w=Math.max(48,...lines.map(l=>g.measureText(l).width+18));let bx=Math.max(4,Math.min(W-w-4,x-w/2));y-=h+4;if(y<170)break;rr(bx,y,w,h,10,'#fffdf8');lines.forEach((l,i)=>tx(l,bx+w/2,y+18+i*18,14))}}
