@@ -200,8 +200,16 @@ TV_GROUPS = {
     ]
   }
 }
+# Expand the collection catalogue without dropping legacy genre mappings.
+TV_TOPICS = {"住まい・不動産":["豪邸","激安物件","狭小住宅","海外の住宅","古民家","リノベーション","間取り","賃貸住宅","団地","集合住宅","田舎の家","変わった家","小さな家","住宅設備","モデルハウス"],"交通・乗り物":["飛行機","空港","路線バス","高速バス","路面電車","新幹線","寝台列車","貨物列車","船舶","フェリー","自動車","バイク","自転車","道路","橋梁"],"仕事・産業":["重機","建設現場","工場見学","港湾","物流","漁師","農家","酪農","パン職人","時計職人","消防","郵便","清掃","印刷","市場"],"学校・家族":["世界の学校","学校給食","部活動","文化祭","運動会","赤ちゃん","子供の発想","親子工作","子供の遊び","昔の学校","通学風景","学習教材","おもちゃ","家族の暮らし","保育"],"経済・商品":["世界の物価","企業の歴史","ヒット商品","百円ショップ","便利グッズ","家電","文房具","自動販売機","スーパーマーケット","商店街","老舗","商品開発","パッケージ","広告","昔の商品"],"アウトドア":["キャンプ","釣り","登山","焚き火","野鳥観察","星空観察","カヌー","スキー","海水浴","サイクリング","ハイキング","キャンピングカー","アウトドア料理","森林散歩","野営道具"],"農業・園芸":["野菜栽培","果樹","花畑","盆栽","多肉植物","庭づくり","収穫風景","稲作","農業機械","養蜂","温室","家庭菜園","果物","茶畑","植物園"],"建築・デザイン":["珍しい建物","世界の建築","木造建築","城郭","寺社建築","照明","家具設計","椅子","建築模型","店舗デザイン","公共施設","図書館","美術館","街並み","庭園"],"自然・地理":["火山","滝","洞窟","砂漠","氷河","山脈","珊瑚礁","離島","湖","川","雲","雪景色","地図","地形","世界の気候"],"懐かしさ":["昭和の生活","平成の生活","昔のテレビCM","昔のゲーム機","昔の自動車","昔の家電","昔の街並み","昔の台所","昔の給食","昔のお菓子","昔の遊び","昔の電車","昔の旅行","古い写真","レトロ看板"],"バラエティ":["ドッキリ","コメディ","珍事件","失敗集","面白い看板","面白い発明","面白い会話","大道芸","ものまね","早技","奇妙な習慣","面白い実験","海外の珍風景","面白い動き","意外な結末"],"動物":["犬","猫","ペンギン","カワウソ","パンダ","ウサギ","馬","象","昆虫","爬虫類","深海魚","水族館","動物園","野生動物","動物の赤ちゃん"],"グルメ":["屋台料理","寿司","ラーメン","パン","和菓子","ケーキ","巨大料理","世界の朝食","郷土料理","定食","弁当","市場の食事","お好み焼き","カレー","食堂"],"娯楽":["競馬","パチンコ","手品","ボードゲーム","パズル","クレーンゲーム","アーケードゲーム","レトロゲーム","カードゲーム","ゲーム珍プレー","模型遊び","遊園地","祭りの屋台","謎解き","けん玉"],"暮らし":["ファッション","美容","ヘアアレンジ","靴","バッグ","腕時計","古着","着物","収納","掃除","洗濯","台所用品","インテリア","日用品","節約"],"スポーツ":["プロ野球","サッカー","卓球","相撲","柔道","体操","バスケットボール","テニス","バレーボール","陸上競技","水泳","バドミントン","ラグビー","世界記録","珍スポーツ"],"知識・科学":["科学実験","宇宙","歴史","人体","雑学","数学","物理","化学","気象","考古学","錯視","音の科学","光の科学","科学史","世界の不思議"],"旅行":["世界の街歩き","温泉","離島旅行","豪華客船","田舎町","世界のホテル","絶景旅行","海外の市場","世界の暮らし","国内旅行","世界遺産","夜景","朝市","国境の街","秘境"],"趣味・技術":["からくり","修復","DIY","ロボット","最新技術","ミニチュア","木工","金属加工","陶芸","模型製作","折り紙","刺繍","写真","鉄道模型","ガラス細工"],"文化・芸能":["ダンス","アート","伝統文化","音楽","楽器","祭り","結婚式","伝統芸能","書道","絵画","彫刻","影絵","人形劇","民族衣装","世界の風習"]}
+LEGACY_GROUPS = {genre:group for group,genres in TV_GROUPS.items() for genre in genres}
+for group,topics in TV_TOPICS.items():
+    bucket=TV_GROUPS.setdefault(group,{})
+    for topic in topics:
+        bucket.setdefault(topic,[topic+" 面白い 映像",topic+" 紹介 日本語字幕",topic+" 珍しい",topic+" 見学 体験"])
 LIBRARY_GENRES = [(genre,4,queries) for group in TV_GROUPS.values() for genre,queries in group.items()]
 GENRE_GROUP = {genre:group for group,genres in TV_GROUPS.items() for genre in genres}
+GENRE_GROUP.update(LEGACY_GROUPS)
 GENRE_GROUP.update({'ものづくり':'趣味・技術','実験':'知識・科学','競技':'スポーツ'})
 
 # One shared schedule. History records actual scheduled starts, not individual viewing.
@@ -211,7 +219,7 @@ tv_history={}
 tv_last_collect=0
 tv_retry_after=0
 tv_collect_errors={}
-tv_collect_version=4
+tv_collect_version=5
 recent_regular=[]
 group_round=[]
 tv_dirty=0
@@ -229,11 +237,30 @@ def eligible_regular(p):
     title=str(p.get("title","")).lower()
     return 0<p.get("duration",0)<=600 and p.get("video_id")!="B42VCeZ9puw" and not any(k in title for k in ("ビー玉","marble race","marble run","marble league","marbula"))
 
-def program_group(p):
+def program_topic(p):
     title=str(p.get("title","")).lower()
+    # Titles override misleading search labels for frequently overrepresented subjects.
+    if any(k in title for k in ("競馬","馬券","有馬記念","ジャパンカップ","jra","horse racing","競走馬","ダービー馬")):
+        return "競馬"
+    if any(k in title for k in ("プロ野球","野球","大谷翔平","メジャーリーグ","ホームラン","甲子園","mlb","npb","baseball","侍ジャパン")):
+        return "プロ野球"
+    if any(k in title for k in ("パチンコ","パチスロ","pachinko")): return "パチンコ"
     if any(k in title for k in ("偏西風","地球の","地球は","自転","公転","大気圏","気圧","季節風","earth rotation","coriolis")):
-        return "知識・科学"
-    return GENRE_GROUP.get(p.get("genre"),"知識・科学")
+        return "気象"
+    if any(k in title for k in ("ルームツアー","物件紹介","不動産","豪邸","内見","賃貸物件","room tour","house tour")):
+        return "不動産"
+    return p.get("genre") or "雑学"
+
+def program_group(p):
+    topic=program_topic(p)
+    if topic=="不動産": return "住まい・不動産"
+    if topic in ("競馬","パチンコ"): return "娯楽"
+    if topic=="プロ野球": return "スポーツ"
+    if topic=="気象": return "知識・科学"
+    return GENRE_GROUP.get(topic,"知識・科学")
+
+def topic_gap(p):
+    return 10800 if program_topic(p) in ("競馬","プロ野球") else 7200
 
 def title_tokens(p):
     title=re.sub(r"[\W_]+","",str(p.get("title","")).lower())
@@ -248,6 +275,22 @@ def pick_regular(now,previous=None):
     if not pool: pool=TV_PROGRAMS
     if previous and len(pool)>1:
         pool=[p for p in pool if p["video_id"]!=previous["video_id"]] or pool
+    # Prefer topic diversity across ALL groups, even if fresh videos are unevenly distributed.
+    last_topic={}
+    for q in TV_PROGRAMS:
+        topic=program_topic(q)
+        last_topic[topic]=max(last_topic.get(topic,0),tv_history.get(q["video_id"],0))
+    for q in recent_regular:
+        topic=program_topic(q)
+        last_topic[topic]=max(last_topic.get(topic,0),tv_history.get(q["video_id"],0))
+    if previous:
+        last_topic[program_topic(previous)]=now
+    spaced=[p for p in pool if now-last_topic.get(program_topic(p),0)>=topic_gap(p)]
+    if spaced: pool=spaced
+    else:
+        # Small libraries may not satisfy the gap. Prefer the longest-rested topic.
+        oldest=min(last_topic.get(program_topic(p),0) for p in pool)
+        pool=[p for p in pool if last_topic.get(program_topic(p),0)==oldest]
     fresh=[p for p in pool if now-tv_history.get(p["video_id"],0)>=REPEAT_SECONDS]
     pool=fresh or pool
     recent=recent_regular[-10:]
@@ -266,7 +309,9 @@ def pick_regular(now,previous=None):
     candidates=distinct or candidates
     if not fresh:
         candidates=sorted(candidates,key=lambda p:tv_history.get(p["video_id"],0))[:max(1,min(5,len(candidates)))]
-    return dict(random.choice(candidates))
+    topics=sorted({program_topic(p) for p in candidates})
+    topic=random.choice(topics)
+    return dict(random.choice([p for p in candidates if program_topic(p)==topic]))
 
 def mark_played(p):
     tv_history[p["video_id"]]=p["started_at"]
@@ -443,10 +488,10 @@ async def collect_library():
     genres=[]
     group_names=list(TV_GROUPS);random.shuffle(group_names)
     group_names.sort(key=lambda g:group_counts[g])
-    for group in group_names:
+    for group in group_names[:10]:
         options=[x for x in LIBRARY_GENRES if GENRE_GROUP[x[0]]==group]
         random.shuffle(options)
-        options.sort(key=lambda x:sum(p["genre"]==x[0] for p in TV_PROGRAMS))
+        options.sort(key=lambda x:sum(program_topic(p)==x[0] or p["genre"]==x[0] for p in TV_PROGRAMS))
         genres.append(options[0])
     TV_LIBRARY_STATUS={"state":"collecting","count":len(TV_PROGRAMS)}
     async with ClientSession(timeout=ClientTimeout(total=12)) as session:
@@ -475,6 +520,7 @@ async def collect_library():
                     if not channel or channel in batch_channels or channel_counts[channel]>=3: continue
                     p={"video_id":v,"title":sn["title"][:100],"genre":genre,"duration":dur,"start_offset":0,"channel_id":channel,"description":str(sn.get("description",""))[:360]}
                     if program_group(p)!=GENRE_GROUP[genre]: continue
+                    if program_topic(p) in ("競馬","プロ野球") and sum(program_topic(q)==program_topic(p) for q in TV_PROGRAMS+found)>=max(3,math.ceil(len(TV_PROGRAMS)*.02)): continue
                     if any(similar_title(p,q) for q in found): continue
                     found.append(p);used.add(v);accepted+=1
                     batch_channels.add(channel);channel_counts[channel]+=1
@@ -544,7 +590,7 @@ async def library_lifecycle(app):
     await asyncio.gather(task,return_exceptions=True)
 
 async def library_info(request):
-    return web.json_response({**TV_LIBRARY_STATUS,'count':len(TV_PROGRAMS),'persistent':tv_storage,'history_count':len(tv_history),'last_collect':tv_last_collect,'target':MAX_LIBRARY,'repeat_hours':72,'group_counts':{g:sum(program_group(p)==g for p in TV_PROGRAMS) for g in TV_GROUPS},'recent_groups':[program_group(p) for p in recent_regular],'group_round':group_round[:],'api_key_configured':bool(YT_KEY),'collection_errors':dict(tv_collect_errors),'retry_after':tv_retry_after},headers={'Cache-Control':'no-store'})
+    return web.json_response({**TV_LIBRARY_STATUS,'count':len(TV_PROGRAMS),'persistent':tv_storage,'history_count':len(tv_history),'last_collect':tv_last_collect,'target':MAX_LIBRARY,'repeat_hours':72,'topic_catalogue_count':sum(len(v) for v in TV_TOPICS.values()),'group_catalogue_count':len(TV_GROUPS),'topic_counts':{t:sum(program_topic(p)==t for p in TV_PROGRAMS) for t in sorted({program_topic(p) for p in TV_PROGRAMS})},'recent_topics':[program_topic(p) for p in recent_regular],'group_counts':{g:sum(program_group(p)==g for p in TV_PROGRAMS) for g in TV_GROUPS},'recent_groups':[program_group(p) for p in recent_regular],'group_round':group_round[:],'api_key_configured':bool(YT_KEY),'collection_errors':dict(tv_collect_errors),'retry_after':tv_retry_after},headers={'Cache-Control':'no-store'})
 
 async def propose_video(target,uid,name,identity):
     global validation_busy,next_start
