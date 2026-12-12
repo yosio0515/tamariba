@@ -95,6 +95,13 @@ main:has(#room:not([hidden]))>header{flex:0 0 auto;padding:8px 12px}
  #scene{max-width:none;max-height:none}
  #chat input{background:#fffdf8}
 }
+
+/* Non-desktop: share the screen centre and outer width, keep the existing dock. */
+@media not all and (min-width:1100px) and (min-height:650px) and (hover:hover) and (pointer:fine){
+ #tvStage{border-left:0;border-right:0;padding-left:10px;padding-right:10px}
+ #sceneWrap{padding:0;align-items:flex-start}
+ #scene{max-width:100%;max-height:100%;border-radius:8px}
+}
 </style></head><body><main><header><h1>TAMARIBA</h1><small id="status">α 0.8</small></header>
 <section id="entry"><h2>ただ、そこにいていい。</h2><p>今日のあなたを選んでね。</p><div id="choices"></div><input id="nick" maxlength="16" placeholder="ニックネーム（任意）"><button id="enter" class="primary">あそびにいく →</button><small id="entryNote">登録不要・ゲスト入室できます</small><div id="residentWelcome" hidden style="margin:12px"></div><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px"><button id="registerBtn">住人になる</button><button id="loginBtn">住人の方はこちら</button><button id="residentEnter" hidden class="primary">おかえりなさい・入室</button><button id="logoutBtn" hidden>ログアウト</button></div><div id="account" hidden style="max-width:420px;margin:auto;padding:16px;background:#e7eee4;border-radius:12px;text-align:left"><h3 id="accountTitle"></h3><label>ログインID<input id="loginId" autocomplete="username" maxlength="32" placeholder="半角英数4文字以上" style="width:100%;margin:5px 0 12px"></label><label>パスワード<input id="password" type="password" maxlength="128" style="width:100%;margin:5px 0 12px" placeholder="8文字以上"></label><label id="recoveryLabel" hidden>復旧コード<input id="recovery" autocomplete="off" style="width:100%;margin:5px 0 12px"></label><button id="accountSubmit" class="primary">つづける</button> <button id="accountClose">戻る</button> <button id="recoverBtn">パスワードを忘れた</button><p id="accountNote" role="status" style="overflow-wrap:anywhere;font-size:13px"></p></div></section>
 <section id="room" hidden><div id="world"><div id="tvStage"><div id="tvFrame"><div id="tvPlayer"></div><div id="tvHold" hidden>放送を一時停止しています</div></div><div id="tvControls"><b style="font-size:12px;letter-spacing:1px">TAMARIBA TV</b><button id="tvSound" type="button">🔊 音を出す</button><button id="tvMute" type="button">🔇 消音</button><button id="tvReport" type="button">通報</button></div><small id="tvNote" role="status">試験放送｜再生ボタンで視聴できます。</small></div><div id="sceneWrap"><canvas id="scene" width="720" height="350" aria-label="テラス。タップで移動"></canvas></div></div><div id="dock"><div id="leftPanel"><div class="desktopHeading">アクション</div><div id="notice">行きたい場所をタップ。相手をタップすると会話をミュートできます。</div><div id="actions" hidden></div><div id="quick"></div><div id="quickHeading" class="desktopHeading">ひとこと</div><div id="muteList"></div><div id="roomTools"><button id="saveGuest" style="margin:8px">住人になる・キャラを保存</button><button id="settingsBtn" hidden style="margin:8px">みため・設定</button><button id="modOpen" hidden type="button">管理</button><button id="leave" type="button" style="margin:8px">入口に戻る</button></div></div><div id="centerFooter"><div id="requestBar" hidden><div id="requestText"></div><a id="requestLink" target="_blank" rel="noopener noreferrer">動画を確認</a><button id="requestVeto" type="button">今回は見送り</button></div><form id="chat"><input id="message" maxlength="1500" placeholder="話したくなったら…（YouTube URLもOK）"><button class="primary">話す</button></form></div></div><aside id="programPanel" aria-label="番組情報"><h2>放送中の番組</h2><div id="programTitle">番組を取得中…</div><p id="programGenre"></p><p id="programDescription"></p><progress id="programProgress" max="1" value="0"></progress><p id="programTime"></p><hr><h2>次の番組</h2><p id="programNext">番組準備中</p><p id="programQueue"></p></aside><div id="profilePanel" hidden style="margin:8px;padding:14px;background:#e7eee4;border-radius:12px"><canvas id="preview" width="280" height="180"></canvas><div id="wardrobe"></div><button id="resetLook" type="button">外見を初期状態に戻す</button><br><label for="displayName">表示名（1〜16文字）</label><div style="display:flex;gap:6px;margin-top:8px"><input id="displayName" maxlength="16" style="flex:1;min-width:0" autocomplete="off"><button id="profileSave" class="primary">保存</button><button id="profileClose">閉じる</button></div><p id="profileNote" role="status" style="font-size:13px;margin:8px 0 0"></p></div><div id="personPanel" hidden><h3 id="personName"></h3><button id="personMute">ミュート</button><button id="personReport">通報する</button><button id="personClose">閉じる</button></div><div id="modPanel" hidden><h3>管理者専用</h3><button id="modRefresh">更新</button><button id="modStop">放送停止</button><button id="modResume">放送再開</button><button id="modClose">閉じる</button><p id="modStatus" role="status"></p><div id="modContent"></div></div></section></main>
@@ -114,12 +121,15 @@ function fitRoom(){
    c.style.width=w+'px';c.style.height=h+'px';
  }else{
    if(c.width!==720)c.width=720;if(c.height!==350)c.height=350;
-   let w=Math.min(box.clientWidth,box.clientHeight*720/350);
-   c.style.width=w+'px';c.style.height=(w*350/720)+'px';
+   // Use one width for both the television's outer frame and the visible deck.
+   const frame=$('tvFrame');
+   const w=Math.max(1,Math.min(box.clientWidth,frame.getBoundingClientRect().width));
+   const h=Math.min(box.clientHeight,w*350/720);
+   c.style.width=w+'px';c.style.height=h+'px';
  }
 }
 desktopMedia.addEventListener('change',fitRoom);window.addEventListener('resize',fitRoom);window.visualViewport?.addEventListener('resize',fitRoom);
-new ResizeObserver(fitRoom).observe($('sceneWrap'));
+const roomResize=new ResizeObserver(fitRoom);roomResize.observe($('sceneWrap'));roomResize.observe($('tvFrame'));
 const colors=['#9cc4b4','#e0a9b8','#b0bddb','#e7c785','#edcf91','#d5c3e7','#a9d3ba','#adc9df'],hair=['#87654d','#604a40','#97a4b6','#c1a36e'];let chosen=0,ws=null,uid=null,players={},visual={},muted=new Set(),offset=0;
 function rr(x,y,w,h,r,col){g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
 function el(x,y,rx,ry,col){g.fillStyle=col;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill()}
