@@ -104,6 +104,18 @@ main:has(#room:not([hidden]))>header{flex:0 0 auto;padding:8px 12px}
 }
 #tvFeedback{display:inline-flex;align-items:center;gap:5px}#tvFeedback[hidden]{display:none}#tvLike{background:#fff8ea;color:#476653;border:1px solid #a4b6a2;font-weight:650}#tvLike[aria-pressed=true]{background:#e2eddf}#tvLikeNote{font-size:10px;color:#476653} .feedbackPrompt{font-size:10px;color:inherit}
 @media(max-width:600px){#tvControls{flex-wrap:wrap;justify-content:center;white-space:normal;overflow:visible;gap:4px}#tvControls b{font-size:10px!important}#tvControls button{padding:4px 6px;font-size:10px}#tvFeedback{gap:3px}.feedbackPrompt{font-size:9px}#tvLikeNote{max-width:100px;white-space:normal}}
+
+/* Keep the terrace and composer inside the actual visible mobile viewport. */
+html.chatTyping,html.chatTyping body{overflow:hidden;overscroll-behavior:none}
+html.chatTyping main:has(#room:not([hidden])){position:fixed;top:var(--chat-top,0px);left:var(--chat-left,0px);margin:0;width:var(--chat-width,100%);height:var(--room-vh,100dvh);max-width:none}
+html.chatTyping main>header{display:none}
+html.chatTyping #world{overflow:hidden;position:relative}
+html.chatTyping #tvStage{position:absolute;left:-10000px;top:0;width:300px;pointer-events:none}
+html.chatTyping #sceneWrap{width:100%;min-height:0;align-items:center}
+html.chatTyping #dock{padding-bottom:0}
+html.chatTyping #notice,html.chatTyping #actions,html.chatTyping #roomTools,html.chatTyping #requestBar,html.chatTyping #muteList,html.chatTyping #quick{display:none!important}
+html.chatTyping #chat{padding:5px 6px}
+html.chatTyping #chat input{font-size:16px}
 </style></head><body><main><header><h1>TAMARIBA</h1><small id="status">α 0.8</small></header>
 <section id="entry"><h2>ただ、そこにいていい。</h2><p>今日のあなたを選んでね。</p><div id="choices"></div><input id="nick" maxlength="16" placeholder="ニックネーム（任意）"><button id="enter" class="primary">あそびにいく →</button><small id="entryNote">登録不要・ゲスト入室できます</small><div id="residentWelcome" hidden style="margin:12px"></div><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px"><button id="registerBtn">住人になる</button><button id="loginBtn">住人の方はこちら</button><button id="residentEnter" hidden class="primary">おかえりなさい・入室</button><button id="logoutBtn" hidden>ログアウト</button></div><div id="account" hidden style="max-width:420px;margin:auto;padding:16px;background:#e7eee4;border-radius:12px;text-align:left"><h3 id="accountTitle"></h3><label>ログインID<input id="loginId" autocomplete="username" maxlength="32" placeholder="半角英数4文字以上" style="width:100%;margin:5px 0 12px"></label><label>パスワード<input id="password" type="password" maxlength="128" style="width:100%;margin:5px 0 12px" placeholder="8文字以上"></label><label id="recoveryLabel" hidden>復旧コード<input id="recovery" autocomplete="off" style="width:100%;margin:5px 0 12px"></label><button id="accountSubmit" class="primary">つづける</button> <button id="accountClose">戻る</button> <button id="recoverBtn">パスワードを忘れた</button><p id="accountNote" role="status" style="overflow-wrap:anywhere;font-size:13px"></p></div></section>
 <section id="room" hidden><div id="world"><div id="tvStage"><div id="tvFrame"><div id="tvPlayer"></div><div id="tvHold" hidden>放送を一時停止しています</div></div><div id="tvControls"><b style="font-size:12px;letter-spacing:1px">TAMARIBA TV</b><button id="tvSound" type="button">🔊 音を出す</button><button id="tvMute" type="button">🔇 消音</button><button id="tvReport" type="button">通報</button><span id="tvFeedback" hidden><span class="feedbackPrompt">あなたにとってこの動画は？</span><button id="tvLike" type="button" aria-pressed="false">♡ いいね</button><span id="tvLikeNote" role="status"></span></span></div><small id="tvNote" role="status">試験放送｜再生ボタンで視聴できます。</small></div><div id="sceneWrap"><canvas id="scene" width="720" height="350" aria-label="テラス。タップで移動"></canvas></div></div><div id="dock"><div id="leftPanel"><div class="desktopHeading">アクション</div><div id="notice">行きたい場所をタップ。相手をタップすると会話をミュートできます。</div><div id="actions" hidden></div><div id="quick"></div><div id="quickHeading" class="desktopHeading">ひとこと</div><div id="muteList"></div><div id="roomTools"><button id="saveGuest" style="margin:8px">住人になる・キャラを保存</button><button id="settingsBtn" hidden style="margin:8px">みため・設定</button><button id="modOpen" hidden type="button">管理</button><button id="leave" type="button" style="margin:8px">入口に戻る</button></div></div><div id="centerFooter"><div id="requestBar" hidden><div id="requestText"></div><a id="requestLink" target="_blank" rel="noopener noreferrer">動画を確認</a><button id="requestVeto" type="button">今回は見送り</button></div><form id="chat"><input id="message" maxlength="1500" placeholder="話したくなったら…（YouTube URLもOK）"><button class="primary">話す</button></form></div></div><aside id="programPanel" aria-label="番組情報"><h2>放送中の番組</h2><div id="programTitle">番組を取得中…</div><p id="programGenre"></p><p id="programDescription"></p><progress id="programProgress" max="1" value="0"></progress><p id="programTime"></p><hr><h2>次の番組</h2><p id="programNext">番組準備中</p><p id="programQueue"></p></aside><div id="profilePanel" hidden style="margin:8px;padding:14px;background:#e7eee4;border-radius:12px"><canvas id="preview" width="280" height="180"></canvas><div id="wardrobe"></div><button id="resetLook" type="button">外見を初期状態に戻す</button><br><label for="displayName">表示名（1〜16文字）</label><div style="display:flex;gap:6px;margin-top:8px"><input id="displayName" maxlength="16" style="flex:1;min-width:0" autocomplete="off"><button id="profileSave" class="primary">保存</button><button id="profileClose">閉じる</button></div><p id="profileNote" role="status" style="font-size:13px;margin:8px 0 0"></p></div><div id="personPanel" hidden><h3 id="personName"></h3><button id="personMute">ミュート</button><button id="personReport">通報する</button><button id="personClose">閉じる</button></div><div id="modPanel" hidden><h3>管理者専用</h3><button id="modRefresh">更新</button><button id="modStop">放送停止</button><button id="modResume">放送再開</button><button id="modClose">閉じる</button><p id="modStatus" role="status"></p><div id="modContent"></div></div></section></main>
@@ -111,6 +123,24 @@ main:has(#room:not([hidden]))>header{flex:0 0 auto;padding:8px 12px}
 (()=>{const $=id=>document.getElementById(id),c=$('scene'),W=720,H=520;let g=c.getContext('2d');
 const desktopMedia=matchMedia('(min-width:1100px) and (min-height:650px) and (hover:hover) and (pointer:fine)');
 let desktopLayout=false,sceneTop=170;
+const touchChatMedia=matchMedia('(hover:none), (pointer:coarse)');
+let chatTyping=false;
+function syncChatViewport(){
+ const root=document.documentElement,v=window.visualViewport;
+ chatTyping=touchChatMedia.matches&&document.activeElement===$('message')&&!$('room').hidden;
+ root.classList.toggle('chatTyping',chatTyping);
+ if(chatTyping){
+   root.style.setProperty('--chat-top',Math.round(v?.offsetTop||0)+'px');
+   root.style.setProperty('--chat-left',Math.round(v?.offsetLeft||0)+'px');
+   root.style.setProperty('--chat-width',Math.round(v?.width||window.innerWidth)+'px');
+ }
+ fitRoom();
+}
+$('message').addEventListener('focus',syncChatViewport);
+$('message').addEventListener('blur',()=>{syncChatViewport();window.scrollTo(0,0);});
+window.visualViewport?.addEventListener('resize',syncChatViewport);
+window.visualViewport?.addEventListener('scroll',()=>{if(chatTyping)syncChatViewport()});
+
 function fitRoom(){
  const vh=window.visualViewport?.height||window.innerHeight;
  document.documentElement.style.setProperty('--room-vh',Math.round(vh)+'px');
@@ -125,7 +155,7 @@ function fitRoom(){
    if(c.width!==720)c.width=720;if(c.height!==350)c.height=350;
    // Use one width for both the television's outer frame and the visible deck.
    const frame=$('tvFrame');
-   const w=Math.max(1,Math.min(box.clientWidth,frame.getBoundingClientRect().width));
+   const w=Math.max(1,Math.min(box.clientWidth,chatTyping?box.clientHeight*720/350:frame.getBoundingClientRect().width));
    const h=Math.min(box.clientHeight,w*350/720);
    c.style.width=w+'px';c.style.height=h+'px';
  }
@@ -316,7 +346,7 @@ function tvOpen(){
  if(!window.YT?.Player&&!document.getElementById('ytApi')){let script=document.createElement('script');script.id='ytApi';script.src='https://www.youtube.com/iframe_api';script.onerror=()=>{tvStatus('YouTubeに接続できません。');script.remove()};document.head.append(script)}
  tvFetch();tvTimer=setInterval(tvFetch,10000);tvLoop=setInterval(()=>{if(tvProgram&&performance.now()/1000+tvClock>=tvProgram.started_at+tvProgram.duration)tvFetch();else tvSync()},3000)
 }
-function tvClose(){tvRequested=false;requestState=null;renderRequest();tvGeneration++;clearInterval(tvTimer);clearInterval(tvLoop);tvProgram=null;likePending='';clearTimeout(likeTimer);$('tvLikeNote').textContent='';renderLike();tvLoaded='';if(tvReady&&tv){tv.pauseVideo();tv.mute()}tvSoundOn=false}
+function tvClose(){if(chatTyping){$('message').blur();document.documentElement.classList.remove('chatTyping');chatTyping=false;}tvRequested=false;requestState=null;renderRequest();tvGeneration++;clearInterval(tvTimer);clearInterval(tvLoop);tvProgram=null;likePending='';clearTimeout(likeTimer);$('tvLikeNote').textContent='';renderLike();tvLoaded='';if(tvReady&&tv){tv.pauseVideo();tv.mute()}tvSoundOn=false}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tvRequested)tvFetch()});
 $('tvSound').onclick=()=>{if(tvProgram?.suspended)return;if(!tvReady){tvStatus('テレビの準備後にもう一度、音を出すを押してください。');return}tvSoundOn=true;tv.unMute();tv.setVolume(50);tvSync(true);tv.playVideo();tvStatus('音声ON｜スマホでは端末の音量も確認してください。')};
 $('tvMute').onclick=()=>{tvSoundOn=false;if(tvReady)tv.mute();tvStatus('消音中')};
