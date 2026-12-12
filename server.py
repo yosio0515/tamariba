@@ -338,6 +338,8 @@ def current_program():
 
 def tv_program():
     p=current_program()
+    if not p.get("description"):
+        p["description"]=next((q.get("description","") for q in TV_PROGRAMS if q["video_id"]==p["video_id"]),"")
     if queue: p["next_title"]=queue[0]["title"]
     p["suspended"]=tv_suspended or p["video_id"] in blocked_videos
     p["request"]=None
@@ -411,16 +413,19 @@ async def collect_library():
     global tv_last_collect,regular_next,TV_LIBRARY_STATUS,tv_retry_after
     if not YT_KEY: return
     # Enrich legacy entries with channel IDs using inexpensive videos.list batches.
-    missing=[p for p in TV_PROGRAMS if not p.get("channel_id")]
+    missing=[p for p in TV_PROGRAMS if not p.get("channel_id") or "description" not in p]
     if missing:
         try:
             async with ClientSession(timeout=ClientTimeout(total=12)) as session:
                 for i in range(0,len(missing),50):
                     batch=missing[i:i+50]
                     data=await yt_api(session,"videos",{"part":"snippet","id":",".join(p["video_id"] for p in batch)})
-                    byid={x["id"]:x.get("snippet",{}).get("channelId","") for x in data.get("items",[])}
+                    byid={x["id"]:x.get("snippet",{}) for x in data.get("items",[])}
                     for p in batch:
-                        p["channel_id"]=byid.get(p["video_id"],"")
+                        snippet=byid.get(p["video_id"])
+                        if snippet is not None:
+                            p["channel_id"]=snippet.get("channelId","")
+                            p["description"]=str(snippet.get("description",""))[:360]
                     tv_changed()
         except Exception: pass
     used={p["video_id"] for p in TV_PROGRAMS}
@@ -468,7 +473,7 @@ async def collect_library():
                     if not eligible_regular({"video_id":v,"title":sn["title"],"duration":dur}): continue
                     channel=sn.get("channelId","")
                     if not channel or channel in batch_channels or channel_counts[channel]>=3: continue
-                    p={"video_id":v,"title":sn["title"][:100],"genre":genre,"duration":dur,"start_offset":0,"channel_id":channel}
+                    p={"video_id":v,"title":sn["title"][:100],"genre":genre,"duration":dur,"start_offset":0,"channel_id":channel,"description":str(sn.get("description",""))[:360]}
                     if program_group(p)!=GENRE_GROUP[genre]: continue
                     if any(similar_title(p,q) for q in found): continue
                     found.append(p);used.add(v);accepted+=1
@@ -566,7 +571,7 @@ async def propose_video(target,uid,name,identity):
                         dur=duration_seconds(x.get("contentDetails",{}).get("duration"))
                         status=x.get("status",{})
                         if dur>0 and status.get("embeddable") and status.get("privacyStatus") in ("public","unlisted"):
-                            programs.append({"video_id":v,"title":x["snippet"]["title"][:100],"genre":"リクエスト","duration":dur,"start_offset":0})
+                            programs.append({"video_id":v,"title":x["snippet"]["title"][:100],"genre":"リクエスト","duration":dur,"start_offset":0,"description":str(x["snippet"].get("description",""))[:360]})
             elif kind=="playlist":
                 async with lock:
                     notice("再生リストにはYouTube APIキーの設定が必要です。")
