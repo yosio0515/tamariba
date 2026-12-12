@@ -219,7 +219,7 @@ tv_history={}
 tv_last_collect=0
 tv_retry_after=0
 tv_collect_errors={}
-tv_collect_version=5
+tv_collect_version=6
 recent_regular=[]
 group_round=[]
 tv_dirty=0
@@ -228,6 +228,10 @@ tv_storage=False
 tv_ready=False
 REPEAT_SECONDS=72*3600
 MAX_LIBRARY=1000
+BOOST_TARGET=200
+BOOST_INTERVAL=3600
+BOOST_BATCH=60
+NORMAL_INTERVAL=86400
 
 def tv_changed():
     global tv_dirty
@@ -474,8 +478,8 @@ async def collect_library():
                     tv_changed()
         except Exception: pass
     used={p["video_id"] for p in TV_PROGRAMS}
-    initial=len(TV_PROGRAMS)<100
-    target=min(MAX_LIBRARY-len(TV_PROGRAMS),100-len(TV_PROGRAMS) if initial else 10)
+    initial=len(TV_PROGRAMS)<BOOST_TARGET
+    target=min(MAX_LIBRARY-len(TV_PROGRAMS),min(BOOST_BATCH,BOOST_TARGET-len(TV_PROGRAMS)) if initial else 10)
     # At capacity, replace least recently broadcast items with new discoveries.
     if target<=0: target=10
     found=[]
@@ -497,7 +501,7 @@ async def collect_library():
     async with ClientSession(timeout=ClientTimeout(total=12)) as session:
         for genre,weight,queries in genres:
             if len(found)>=target: break
-            wanted=min(target-len(found),max(1,math.ceil(target/len(TV_GROUPS)))) if initial else min(2,target-len(found))
+            wanted=min(target-len(found),max(1,math.ceil(target/max(1,len(genres))))) if initial else min(2,target-len(found))
             q=random.choice(queries)
             try:
                 result=await yt_api(session,"search",{"part":"snippet","q":q,"type":"video","maxResults":50,"videoEmbeddable":"true","videoSyndicated":"true","safeSearch":"strict","regionCode":"JP","videoDuration":"any","videoCaption":"closedCaption","relevanceLanguage":"ja","order":random.choice(["relevance","date","viewCount"])})
@@ -544,7 +548,7 @@ async def collect_library():
         tv_collect_errors.clear();tv_collect_errors.update(errors)
         if found:
             tv_last_collect=time.time()
-            tv_retry_after=0
+            tv_retry_after=time.time()+21600 if any(k.startswith(('401:','403:','429:')) for k in errors) else 0
         else:
             tv_retry_after=time.time()+(21600 if any(k.startswith(("401:","403:","429:")) for k in errors) else 3600)
         tv_changed()
@@ -562,7 +566,7 @@ async def tv_worker():
                 try: await save_tv()
                 except Exception: pass
             # Collection is separate from the playback and persistence loop.
-            if tv_storage and YT_KEY and (collection is None or collection.done()) and time.time()>=tv_retry_after and time.time()-tv_last_collect>=86400:
+            if tv_storage and YT_KEY and (collection is None or collection.done()) and time.time()>=tv_retry_after and time.time()-tv_last_collect>=(BOOST_INTERVAL if len(TV_PROGRAMS)<BOOST_TARGET else NORMAL_INTERVAL):
                 collection=asyncio.create_task(collect_library())
             if players:
                 async with lock:
@@ -590,7 +594,7 @@ async def library_lifecycle(app):
     await asyncio.gather(task,return_exceptions=True)
 
 async def library_info(request):
-    return web.json_response({**TV_LIBRARY_STATUS,'count':len(TV_PROGRAMS),'persistent':tv_storage,'history_count':len(tv_history),'last_collect':tv_last_collect,'target':MAX_LIBRARY,'repeat_hours':72,'topic_catalogue_count':sum(len(v) for v in TV_TOPICS.values()),'group_catalogue_count':len(TV_GROUPS),'topic_counts':{t:sum(program_topic(p)==t for p in TV_PROGRAMS) for t in sorted({program_topic(p) for p in TV_PROGRAMS})},'recent_topics':[program_topic(p) for p in recent_regular],'group_counts':{g:sum(program_group(p)==g for p in TV_PROGRAMS) for g in TV_GROUPS},'recent_groups':[program_group(p) for p in recent_regular],'group_round':group_round[:],'api_key_configured':bool(YT_KEY),'collection_errors':dict(tv_collect_errors),'retry_after':tv_retry_after},headers={'Cache-Control':'no-store'})
+    return web.json_response({**TV_LIBRARY_STATUS,'count':len(TV_PROGRAMS),'persistent':tv_storage,'history_count':len(tv_history),'last_collect':tv_last_collect,'target':MAX_LIBRARY,'repeat_hours':72,'boost_target':BOOST_TARGET,'collection_interval_hours':1 if len(TV_PROGRAMS)<BOOST_TARGET else 24,'topic_catalogue_count':sum(len(v) for v in TV_TOPICS.values()),'group_catalogue_count':len(TV_GROUPS),'topic_counts':{t:sum(program_topic(p)==t for p in TV_PROGRAMS) for t in sorted({program_topic(p) for p in TV_PROGRAMS})},'recent_topics':[program_topic(p) for p in recent_regular],'group_counts':{g:sum(program_group(p)==g for p in TV_PROGRAMS) for g in TV_GROUPS},'recent_groups':[program_group(p) for p in recent_regular],'group_round':group_round[:],'api_key_configured':bool(YT_KEY),'collection_errors':dict(tv_collect_errors),'retry_after':tv_retry_after},headers={'Cache-Control':'no-store'})
 
 async def propose_video(target,uid,name,identity):
     global validation_busy,next_start
