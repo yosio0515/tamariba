@@ -126,10 +126,25 @@ html.chatTyping #chat input{width:100%;flex:1 1 100%}
 const desktopMedia=matchMedia('(min-width:1100px) and (min-height:650px) and (hover:hover) and (pointer:fine)');
 let desktopLayout=false,sceneTop=170;
 const touchChatMedia=matchMedia('(hover:none), (pointer:coarse)');
-let chatTyping=false;
+let chatTyping=false,chatFullHeight=0,chatKeyboardSeen=false;
 function syncChatViewport(){
  const root=document.documentElement,v=window.visualViewport;
- chatTyping=touchChatMedia.matches&&document.activeElement===$('message')&&!$('room').hidden;
+ const height=v?.height||window.innerHeight;
+ const focused=touchChatMedia.matches&&document.activeElement===$('message')&&!$('room').hidden;
+ if(!focused){chatFullHeight=height;chatKeyboardSeen=false;}
+ else{
+   if(!chatFullHeight)chatFullHeight=height;
+   const shrink=chatFullHeight-height;
+   if(shrink>100)chatKeyboardSeen=true;
+   if(chatKeyboardSeen&&shrink<60){
+     chatTyping=false;chatKeyboardSeen=false;
+     root.classList.remove('chatTyping');
+     $('message').blur();
+     fitRoom();
+     return;
+   }
+ }
+ chatTyping=focused;
  root.classList.toggle('chatTyping',chatTyping);
  if(chatTyping){
    root.style.setProperty('--chat-top',Math.round(v?.offsetTop||0)+'px');
@@ -138,10 +153,12 @@ function syncChatViewport(){
  }
  fitRoom();
 }
-$('message').addEventListener('focus',syncChatViewport);
+$('message').addEventListener('focus',()=>{chatFullHeight=Math.max(chatFullHeight,window.visualViewport?.height||window.innerHeight);chatKeyboardSeen=false;syncChatViewport()});
 $('message').addEventListener('blur',()=>{syncChatViewport();window.scrollTo(0,0);});
 window.visualViewport?.addEventListener('resize',syncChatViewport);
 window.visualViewport?.addEventListener('scroll',()=>{if(chatTyping)syncChatViewport()});
+window.addEventListener('resize',syncChatViewport);
+window.addEventListener('pageshow',syncChatViewport);
 
 function fitRoom(){
  const vh=window.visualViewport?.height||window.innerHeight;
