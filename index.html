@@ -440,7 +440,18 @@ for(let [id,p] of arr){
  let v=visual[id],{x,y}=screenPos(v);
  if(desktopLayout)y=Math.max(76,Math.min(c.height-22,y));
  avatar(x,y,p.avatar,Math.hypot(v.x-p.x,v.y-p.y)>.003,actionFor(p),Math.max(0,Date.now()/1000+offset-(p.action_start||p.active)),desktopLayout?{...p.appearance,size:(p.appearance?.size||100)*.95}:p.appearance,v.dir);
- tx(p.name,x,y+18,desktopLayout?13:12,desktopLayout?'#466655':id===uid?'#31745d':'#6f665b');
+ // Readable nameplate, independent of day/night floor colours.
+ g.save();
+ const nameSize=desktopLayout?13:14;
+ g.font='600 '+nameSize+'px system-ui';g.textAlign='center';g.textBaseline='alphabetic';
+ const nameWidth=Math.min(renderW-8,Math.max(36,g.measureText(p.name).width+14));
+ const nx=Math.max(nameWidth/2+4,Math.min(renderW-nameWidth/2-4,x));
+ const ny=y+18;
+ rr(nx-nameWidth/2,ny-nameSize-2,nameWidth,nameSize+7,7,'rgba(255,250,235,.86)');
+ g.lineJoin='round';g.lineWidth=1.6;g.strokeStyle='rgba(255,253,245,.95)';
+ g.strokeText(p.name,nx,ny,nameWidth-8);
+ g.fillStyle=id===uid?'#264d3b':'#40392e';g.fillText(p.name,nx,ny,nameWidth-8);
+ g.restore();
 }
 for(let [id,p] of arr){
  if(muted.has(id))continue;
