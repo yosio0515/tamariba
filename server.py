@@ -707,7 +707,7 @@ lock = asyncio.Lock()
 
 def snapshot():
     now = time.time()
-    return {k: {**{a: b for a, b in p.items() if a not in ("ws", "last_move", "last_chat", "messages", "resident_id")},
+    return {k: {**{a: b for a, b in p.items() if a not in ("ws", "last_move", "last_chat", "messages", "resident_id", "last_like")},
                 "messages": [m for m in p["messages"] if m["until"] > now]}
             for k, p in players.items()}
 
@@ -757,6 +757,34 @@ async def socket(request):
                     continue
                 kind = d.get("type")
                 now = time.monotonic()
+                if kind == "tv_like":
+                    if uid not in players: continue
+                    program=current_program()
+                    vid=str(d.get("video_id",""))
+                    if program.get("genre")=="リクエスト" or tv_suspended or program["video_id"] in blocked_videos or vid!=program["video_id"] or d.get("started_at")!=program["started_at"]:
+                        await ws.send_json({"type":"tv_like_result","video_id":vid,"ok":False,"message":"番組が切り替わりました。"})
+                        continue
+                    if now-p.get("last_like",-100)<2: continue
+                    p["last_like"]=now
+                    token=str(d.get("guest_key",""))
+                    if p.get("registered"):
+                        voter=auth.digest("tv:resident:"+str(p["resident_id"]))
+                    elif re.fullmatch(r"[a-f0-9]{32}",token):
+                        voter=auth.digest("tv:guest:"+token)
+                    else:
+                        await ws.send_json({"type":"tv_like_result","video_id":vid,"ok":False,"message":"評価を記録できません。"})
+                        continue
+                    ok=False
+                    try:
+                        await auth.db("POST","tamariba_tv_likes",body={"video_id":vid,"voter_key":voter,"title":program["title"],"genre":program["genre"],"broadcast_started_at":program["started_at"]})
+                        ok=True
+                    except ValueError:
+                        # Primary-key conflict: this viewer has already liked this video.
+                        ok=True
+                    except Exception:
+                        pass
+                    await ws.send_json({"type":"tv_like_result","video_id":vid,"ok":ok,"message":"いいねを記録しました。" if ok else "保存できませんでした。もう一度お試しください。"})
+                    continue
                 if kind == "report":
                     if uid in players:
                         result=await receive_report(uid,p,d)
