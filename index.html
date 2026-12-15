@@ -118,7 +118,7 @@ html.chatTyping #chat input{font-size:16px}
 #pzl{width:min(100%,85dvh,var(--theater-width,790px));margin:auto;color:#f8f3df;background:#244b49;border-radius:10px;overflow:hidden}
 #pBar{display:flex;gap:4px;justify-content:space-between;align-items:center;padding:4px;font-size:clamp(10px,2.8vw,14px);font-variant-numeric:tabular-nums}
 #pBar button,#pJoin{background:#f9e9bd;color:#234444;border:0;padding:5px 7px;font-size:11px;white-space:nowrap}
-#pClock{color:#ffe097}#pWindow{overflow:auto;overscroll-behavior:contain;aspect-ratio:16/9;background:#132d38}
+#pClock{color:#ffe097}#pWindow{touch-action:none;overflow:auto;overscroll-behavior:contain;aspect-ratio:16/9;background:#132d38}
 #pBoard{display:block;width:100%;aspect-ratio:16/9;touch-action:none;cursor:grab}
 #pPages button{padding:2px 7px;font-size:11px}#pPages{font-size:11px}#pTip{font-size:11px;padding:3px}#pHint[aria-pressed=true]{background:#ffbe89}
 @media(max-width:600px){#pWindow{max-height:32dvh}#pBar button{padding:5px 4px}#pzl{max-width:calc(var(--room-vh,100dvh)*.56)}}
@@ -127,7 +127,7 @@ html.chatTyping #chat input{font-size:16px}
 <section id="room" hidden><div id="world"><div id="tvStage"><div id="tvFrame"><div id="tvPlayer"></div><div id="tvHold" hidden>放送を一時停止しています</div></div><div id="pzl" hidden>
 <div id="pBar"><button id="pExit">📺 TVに戻る</button><strong id="pInfo">接続中…</strong><b id="pClock"></b><button id="pZoom" aria-label="拡大率">1×</button><button id="pPan" hidden>移動</button><button id="pHint">見本</button></div>
 <div id="pWindow"><canvas id="pBoard" aria-label="ピースを台紙にドラッグ、またはピースと台紙を順にタップ"></canvas></div>
-<div id="pPages" hidden><button id="pPrev">◀ 前</button> <span id="pPage"></span> <button id="pNext">次 ▶</button></div><div id="pTip" role="status">ピースを選び、合う場所にドラッグかタップ</div></div><div id="tvControls"><button id="pJoin">🧩 パズル</button><b style="font-size:12px;letter-spacing:1px">TAMARIBA TV</b><button id="tvSound" type="button">🔊 音を出す</button><button id="tvMute" type="button">🔇 消音</button><button id="tvReport" type="button">通報</button><span id="tvFeedback" hidden><span class="feedbackPrompt">あなたにとってこの動画は？</span><button id="tvLike" type="button" aria-pressed="false">♡ いいね</button><span id="tvLikeNote" role="status"></span></span></div><small id="tvNote" role="status">試験放送｜再生ボタンで視聴できます。</small></div><div id="sceneWrap"><canvas id="scene" width="720" height="350" aria-label="テラス。タップで移動"></canvas></div></div><div id="dock"><div id="leftPanel"><div class="desktopHeading">アクション</div><div id="notice">行きたい場所をタップ。相手をタップすると会話をミュートできます。</div><div id="actions" hidden></div><div id="quick"></div><div id="quickHeading" class="desktopHeading">ひとこと</div><div id="muteList"></div><div id="roomTools"><button id="saveGuest" style="margin:8px">住人になる・キャラを保存</button><button id="settingsBtn" hidden style="margin:8px">みため・設定</button><button id="modOpen" hidden type="button">管理</button><button id="leave" type="button" style="margin:8px">入口に戻る</button></div></div><div id="centerFooter"><div id="requestBar" hidden><div id="requestText"></div><a id="requestLink" target="_blank" rel="noopener noreferrer">動画を確認</a><button id="requestVeto" type="button">今回は見送り</button></div><form id="chat"><input id="message" enterkeyhint="send" maxlength="1500" placeholder="話したくなったら…（YouTube URLもOK）"><button class="primary">話す</button></form></div></div><aside id="programPanel" aria-label="番組情報"><h2>放送中の番組</h2><div id="programTitle">番組を取得中…</div><p id="programGenre"></p><p id="programDescription"></p><progress id="programProgress" max="1" value="0"></progress><p id="programTime"></p><hr><h2>次の番組</h2><p id="programNext">番組準備中</p><p id="programQueue"></p></aside><div id="profilePanel" hidden style="margin:8px;padding:14px;background:#e7eee4;border-radius:12px"><canvas id="preview" width="280" height="180"></canvas><div id="wardrobe"></div><button id="resetLook" type="button">外見を初期状態に戻す</button><br><label for="displayName">表示名（1〜16文字）</label><div style="display:flex;gap:6px;margin-top:8px"><input id="displayName" maxlength="16" style="flex:1;min-width:0" autocomplete="off"><button id="profileSave" class="primary">保存</button><button id="profileClose">閉じる</button></div><p id="profileNote" role="status" style="font-size:13px;margin:8px 0 0"></p></div><div id="personPanel" hidden><h3 id="personName"></h3><button id="personMute">ミュート</button><button id="personReport">通報する</button><button id="personClose">閉じる</button></div><div id="modPanel" hidden><h3>管理者専用</h3><button id="modRefresh">更新</button><button id="modStop">放送停止</button><button id="modResume">放送再開</button><button id="modClose">閉じる</button><p id="modStatus" role="status"></p><div id="modContent"></div></div></section></main>
+<div id="pPages" hidden><button id="pPrev">◀ 前</button> <span id="pPage"></span> <button id="pNext">次 ▶</button></div><div id="pTip" role="status">ドラッグかタップで配置 ・ 2本指で拡大縮小と移動</div></div><div id="tvControls"><button id="pJoin">🧩 パズル</button><b style="font-size:12px;letter-spacing:1px">TAMARIBA TV</b><button id="tvSound" type="button">🔊 音を出す</button><button id="tvMute" type="button">🔇 消音</button><button id="tvReport" type="button">通報</button><span id="tvFeedback" hidden><span class="feedbackPrompt">あなたにとってこの動画は？</span><button id="tvLike" type="button" aria-pressed="false">♡ いいね</button><span id="tvLikeNote" role="status"></span></span></div><small id="tvNote" role="status">試験放送｜再生ボタンで視聴できます。</small></div><div id="sceneWrap"><canvas id="scene" width="720" height="350" aria-label="テラス。タップで移動"></canvas></div></div><div id="dock"><div id="leftPanel"><div class="desktopHeading">アクション</div><div id="notice">行きたい場所をタップ。相手をタップすると会話をミュートできます。</div><div id="actions" hidden></div><div id="quick"></div><div id="quickHeading" class="desktopHeading">ひとこと</div><div id="muteList"></div><div id="roomTools"><button id="saveGuest" style="margin:8px">住人になる・キャラを保存</button><button id="settingsBtn" hidden style="margin:8px">みため・設定</button><button id="modOpen" hidden type="button">管理</button><button id="leave" type="button" style="margin:8px">入口に戻る</button></div></div><div id="centerFooter"><div id="requestBar" hidden><div id="requestText"></div><a id="requestLink" target="_blank" rel="noopener noreferrer">動画を確認</a><button id="requestVeto" type="button">今回は見送り</button></div><form id="chat"><input id="message" enterkeyhint="send" maxlength="1500" placeholder="話したくなったら…（YouTube URLもOK）"><button class="primary">話す</button></form></div></div><aside id="programPanel" aria-label="番組情報"><h2>放送中の番組</h2><div id="programTitle">番組を取得中…</div><p id="programGenre"></p><p id="programDescription"></p><progress id="programProgress" max="1" value="0"></progress><p id="programTime"></p><hr><h2>次の番組</h2><p id="programNext">番組準備中</p><p id="programQueue"></p></aside><div id="profilePanel" hidden style="margin:8px;padding:14px;background:#e7eee4;border-radius:12px"><canvas id="preview" width="280" height="180"></canvas><div id="wardrobe"></div><button id="resetLook" type="button">外見を初期状態に戻す</button><br><label for="displayName">表示名（1〜16文字）</label><div style="display:flex;gap:6px;margin-top:8px"><input id="displayName" maxlength="16" style="flex:1;min-width:0" autocomplete="off"><button id="profileSave" class="primary">保存</button><button id="profileClose">閉じる</button></div><p id="profileNote" role="status" style="font-size:13px;margin:8px 0 0"></p></div><div id="personPanel" hidden><h3 id="personName"></h3><button id="personMute">ミュート</button><button id="personReport">通報する</button><button id="personClose">閉じる</button></div><div id="modPanel" hidden><h3>管理者専用</h3><button id="modRefresh">更新</button><button id="modStop">放送停止</button><button id="modResume">放送再開</button><button id="modClose">閉じる</button><p id="modStatus" role="status"></p><div id="modContent"></div></div></section></main>
 <script>
 (()=>{const $=id=>document.getElementById(id),c=$('scene'),W=720,H=520;let g=c.getContext('2d');
 const desktopMedia=matchMedia('(min-width:1100px) and (min-height:650px) and (hover:hover) and (pointer:fine)');
@@ -462,20 +462,90 @@ const puzzleUI=(()=>{
  function preview(on){
   hint=on;$('pHint').setAttribute('aria-pressed',String(on));paint();
  }
+ const fingers=new Map();
+ let pinch=null,first=null,blockTap=false,panMode=false;
  function pan(on){
-  board.style.touchAction=on?'pan-x pan-y':'none';
+  panMode=on;
   $('pPan').textContent=on?'操作へ':'移動';
-  view.style.touchAction=on?'pan-x pan-y':'auto';
   board.style.pointerEvents=on?'none':'auto'
  }
+ function resetTouches(){
+  fingers.clear();pinch=first=null;blockTap=false
+ }
+ function zoomTo(n){
+  zoom=Math.max(1,Math.min(4,n));
+  $('pPan').hidden=zoom===1;
+  if(zoom===1)pan(false);
+  board.style.width=zoom*100+'%';
+  $('pZoom').textContent=Number(zoom.toFixed(1))+'×'
+ }
+ function pair(){
+  const [a,b]=fingers.values(),r=view.getBoundingClientRect();
+  return {x:(a.x+b.x)/2-r.left,y:(a.y+b.y)/2-r.top,
+          span:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
+ }
+ // Delay one-finger actions until a tap or drag is clear. A second
+ // contact owns the gesture until all fingers lift, even after zoom-out.
+ function touch(e){
+  if(e.pointerType!=='touch')return;
+  const id=e.pointerId,x=e.clientX,y=e.clientY;
+  if(e.type!=='pointerdown'&&!fingers.has(id))return;
+  e.stopPropagation();
+  if(e.cancelable)e.preventDefault();
+  if(e.type==='pointerdown'){
+   view.setPointerCapture(id);
+   fingers.set(id,{x,y});
+   if(fingers.size===1){
+    first={pointerId:id,isPrimary:true,pointerType:'touch',clientX:x,clientY:y,
+           left:view.scrollLeft,top:view.scrollTop,moved:false};
+   }else{
+    blockTap=true;
+    if(drag)drop(-1);
+    if(fingers.size===2){
+     const p=pair();
+     pinch={span:p.span,zoom,x:(view.scrollLeft+p.x)/zoom,y:(view.scrollTop+p.y)/zoom}
+    }
+   }
+   return
+  }
+  if(e.type==='pointermove'){
+   fingers.set(id,{x,y});
+   if(pinch&&fingers.size===2){
+    const p=pair();
+    zoomTo(pinch.zoom*p.span/pinch.span);
+    view.scrollTo(pinch.x*zoom-p.x,pinch.y*zoom-p.y);
+   }else if(!blockTap&&first){
+    const dx=x-first.clientX,dy=y-first.clientY;
+    if(panMode){view.scrollTo(first.left-dx,first.top-dy);return}
+    if(!first.moved&&Math.hypot(dx,dy)>5){
+     first.moved=true;
+     if(selected<0)board.onpointerdown(first)
+    }
+    if(drag)board.onpointermove(e)
+   }
+   return
+  }
+  fingers.delete(id);
+  if(e.type!=='pointerup'){
+   blockTap=true;
+   if(drag)drop(-1)
+  }else if(!blockTap&&first&&!panMode){
+   if(!first.moved)board.onpointerdown(first);
+   board.onpointerup(e)
+  }
+  pinch=null;
+  if(!fingers.size)resetTouches()
+ }
+ for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])
+  view.addEventListener(type,touch,{capture:true,passive:false});
  view.addEventListener('wheel',e=>{if(zoom>1&&e.shiftKey){e.preventDefault();view.scrollLeft+=e.deltaY}},{passive:false});
  $('pPan').onclick=()=>pan(board.style.pointerEvents!=='none');
  function scale(n){
-  zoom=n;$('pPan').hidden=n===1;pan(false);board.style.width=n*100+'%';$('pZoom').textContent=n+'×';
+  resetTouches();pan(false);zoomTo(n);
   view.scrollTo(0,0);
  }
  function close(){
-  box.hidden=true;$('tvStage').classList.remove('playPuzzle');
+  resetTouches();box.hidden=true;$('tvStage').classList.remove('playPuzzle');
   state=drag=null;selected=-1;count(0);ctx.clearRect(0,0,1600,900);fitRoom()
  }
  $('pJoin').onclick=()=>{
@@ -489,7 +559,7 @@ const puzzleUI=(()=>{
   tell('leave');close();tvLoaded='';tvSync(true);
   if(tvReady&&tvSoundOn)tv.unMute();
  };
- $('pZoom').onclick=()=>scale(zoom===1?2:zoom===2?4:1);
+ $('pZoom').onclick=()=>scale(zoom<2?2:zoom<4?4:1);
  $('pHint').onclick=()=>{preview(!hint);if(hint)setTimeout(()=>preview(false),2500)};
  function sound(){
   if(!audio||audio.state!=='running')return;
@@ -510,7 +580,7 @@ const puzzleUI=(()=>{
   fixed=d.board.map(()=>true);for(const i of d.board)if(i>=0)fixed[i]=false;
   layout();end=performance.now()+d.left*1000;
   $('pInfo').textContent='Lv.'+d.level+'　'+done+'/'+d.board.length;
-  $('pTip').textContent=d.phase==='clear'?'完成！ 次の挑戦へ':d.phase==='timeout'?'時間切れ ・ 30ピースから再挑戦':'ピースを選び、合う場所にドラッグかタップ';
+  $('pTip').textContent=d.phase==='clear'?'完成！ 次の挑戦へ':d.phase==='timeout'?'時間切れ ・ 30ピースから再挑戦':'ドラッグかタップで配置 ・ 2本指で拡大縮小と移動';
   tick();paint()
  }
  function tick(){
@@ -623,7 +693,8 @@ const puzzleUI=(()=>{
   if(selected>=0&&(a<0||a===selected)){drop(b);return}
   if(a<0||state.holds[a]&&state.holds[a]!==uid)return;
   selected=a;drag={id:e.pointerId,left:e.clientX,top:e.clientY};
-  board.setPointerCapture(e.pointerId);tell('hold',{a,piece:state.board[a]});paint()
+  if(e.pointerType!=='touch')board.setPointerCapture(e.pointerId);
+  tell('hold',{a,piece:state.board[a]});paint()
  };
  board.onpointermove=e=>{
   if(!drag||drag.id!==e.pointerId)return;
