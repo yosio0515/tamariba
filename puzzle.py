@@ -20,7 +20,7 @@ class Puzzle:
         self.rnd += 1
         self.level = level
         self.phase = "play"
-        self.until = now + 180
+        self.until = now + 300
         self.holds.clear()
         self.cols, self.rows = LEVELS[level]
         self.board = list(range(self.cols*self.rows))

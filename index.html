@@ -105,14 +105,16 @@ main:has(#room:not([hidden]))>header{flex:0 0 auto;padding:8px 12px}
 #tvFeedback{display:inline-flex;align-items:center;gap:5px}#tvFeedback[hidden]{display:none}#tvLike{background:#fff8ea;color:#476653;border:1px solid #a4b6a2;font-weight:650}#tvLike[aria-pressed=true]{background:#e2eddf}#tvLikeNote{font-size:10px;color:#476653} .feedbackPrompt{font-size:10px;color:inherit}
 @media(max-width:600px){#tvControls{flex-wrap:wrap;justify-content:center;white-space:normal;overflow:visible;gap:4px}#tvControls b{font-size:10px!important}#tvControls button{padding:4px 6px;font-size:10px}#tvFeedback{gap:3px}.feedbackPrompt{font-size:9px}#tvLikeNote{max-width:100px;white-space:normal}}
 
-/* Keep all room content available; the world scrolls when the keyboard reduces space. */
-html.chatTyping #world{overflow:auto}
-html.chatTyping #sceneWrap{min-height:100px}
-html.chatTyping #chat input{font-size:16px}
 #chat button{flex:none}
 @media (hover:none), (pointer:coarse){
- #chat{position:relative}
- html.chatTyping #dock{max-height:55%;overflow:auto}
+ #chat input{font-size:16px}
+ /* Preserve the chat row's space so focusing never resizes the plaza. */
+ html.chatTyping #dock::after{content:"";order:4;flex:0 0 var(--chat-row)}
+ html.chatTyping #chat{
+  position:fixed;z-index:12;left:var(--chat-x);top:var(--chat-bottom);
+  width:var(--chat-width);background:#faf7ef;box-shadow:0 -1px 6px #0002;
+  transform-origin:top left;transform:scale(var(--chat-scale)) translateY(-100%);
+ }
 }
 #tvStage.playPuzzle #tvFrame,#tvStage.playPuzzle #tvControls,#tvStage.playPuzzle #tvNote,#pzl[hidden]{display:none!important}
 #pzl{width:min(100%,85dvh,var(--theater-width,790px));margin:auto;color:#f8f3df;background:#244b49;border-radius:10px;overflow:hidden}
@@ -135,11 +137,26 @@ html.pageZoom #pBoard{touch-action:auto;cursor:pointer}
 const desktopMedia=matchMedia('(min-width:1100px) and (min-height:650px) and (hover:hover) and (pointer:fine)');
 let desktopLayout=false,sceneTop=170;
 const touchChatMedia=matchMedia('(hover:none), (pointer:coarse)');
-let chatTyping=false;
+let chatTyping=false,chatFrame=0;
+function placeChat(){
+ if(!chatTyping)return;
+ const vv=window.visualViewport,root=document.documentElement;
+ const scale=vv?.scale||1,w=vv?.width||root.clientWidth,h=vv?.height||window.innerHeight;
+ // Visual viewport offsets include iOS's automatic scroll to the focused input.
+ root.style.setProperty('--chat-x',(vv?.offsetLeft||0)+'px');
+ root.style.setProperty('--chat-bottom',((vv?.offsetTop||0)+h-2/scale)+'px');
+ root.style.setProperty('--chat-width',w*scale+'px');
+ root.style.setProperty('--chat-scale',1/scale);
+}
 function syncChatViewport(){
  const root=document.documentElement;
- chatTyping=touchChatMedia.matches&&document.activeElement===$('message')&&!$('room').hidden;
+ const active=touchChatMedia.matches&&document.activeElement===$('message')&&!$('room').hidden;
+ if(active&&!chatTyping)root.style.setProperty('--chat-row',$('chat').offsetHeight+'px');
+ chatTyping=active;
+ placeChat();
  root.classList.toggle('chatTyping',chatTyping);
+ cancelAnimationFrame(chatFrame);
+ if(active)chatFrame=requestAnimationFrame(placeChat);
  fitRoom();
 }
 function finishChatInput(){
@@ -150,7 +167,11 @@ function finishChatInput(){
  setTimeout(syncChatViewport,250);
  setTimeout(syncChatViewport,600);
 }
-$('message').addEventListener('focus',syncChatViewport);
+$('message').addEventListener('focus',()=>{
+ syncChatViewport();
+ for(const ms of [120,320,650])setTimeout(placeChat,ms)
+});
+window.addEventListener('scroll',placeChat,{passive:true});
 $('message').addEventListener('blur',syncChatViewport);
 window.visualViewport?.addEventListener('resize',syncChatViewport);
 window.visualViewport?.addEventListener('scroll',syncChatViewport);
@@ -158,15 +179,10 @@ window.addEventListener('resize',syncChatViewport);
 window.addEventListener('pageshow',syncChatViewport);
 
 function fitRoom(){
- // Keep the room on the layout viewport. iOS can shrink both innerHeight
- // and visualViewport.height while pinching. Only the keyboard needs a
- // visual-height override; convert that value back to unzoomed CSS pixels.
- const root=document.documentElement,vv=window.visualViewport;
- const scale=vv?.scale||1;
- root.classList.toggle('pageZoom',scale>1.01);
- const layout=CSS.supports('height','100dvh')?'100dvh':(root.clientHeight+'px');
- const visible=Math.round((vv?.height||0)*scale);
- const height=chatTyping&&visible>0?'min('+layout+', '+visible+'px)':layout;
+ // Keyboard and pinch change the visual viewport, not the room layout.
+ const root=document.documentElement;
+ root.classList.toggle('pageZoom',(window.visualViewport?.scale||1)>1.01);
+ const height=CSS.supports('height','100dvh')?'100dvh':root.clientHeight+'px';
  if(root.style.getPropertyValue('--room-vh')!==height)root.style.setProperty('--room-vh',height);
  const box=$('sceneWrap');
  desktopLayout=desktopMedia.matches;sceneTop=desktopLayout?100:170;
