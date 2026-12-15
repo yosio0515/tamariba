@@ -120,14 +120,14 @@ html.chatTyping #chat input{font-size:16px}
 #pBar button,#pJoin{background:#f9e9bd;color:#234444;border:0;padding:5px 7px;font-size:11px;white-space:nowrap}
 #pClock{color:#ffe097}#pWindow{overflow:auto;overscroll-behavior:contain;aspect-ratio:16/9;background:#132d38}
 #pBoard{display:block;width:100%;aspect-ratio:16/9;touch-action:none;cursor:grab}
-#pTip{font-size:11px;padding:3px}#pHint[aria-pressed=true]{background:#ffbe89}
+#pPages button{padding:2px 7px;font-size:11px}#pPages{font-size:11px}#pTip{font-size:11px;padding:3px}#pHint[aria-pressed=true]{background:#ffbe89}
 @media(max-width:600px){#pWindow{max-height:32dvh}#pBar button{padding:5px 4px}#pzl{max-width:calc(var(--room-vh,100dvh)*.56)}}
 </style></head><body><main><header><h1>TAMARIBA</h1><small id="status">α 0.8</small></header>
 <section id="entry"><h2>ただ、そこにいていい。</h2><p>今日のあなたを選んでね。</p><div id="choices"></div><input id="nick" maxlength="16" placeholder="ニックネーム（任意）"><button id="enter" class="primary">あそびにいく →</button><small id="entryNote">登録不要・ゲスト入室できます</small><div id="residentWelcome" hidden style="margin:12px"></div><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px"><button id="registerBtn">住人になる</button><button id="loginBtn">住人の方はこちら</button><button id="residentEnter" hidden class="primary">おかえりなさい・入室</button><button id="logoutBtn" hidden>ログアウト</button></div><div id="account" hidden style="max-width:420px;margin:auto;padding:16px;background:#e7eee4;border-radius:12px;text-align:left"><h3 id="accountTitle"></h3><label>ログインID<input id="loginId" autocomplete="username" maxlength="32" placeholder="半角英数4文字以上" style="width:100%;margin:5px 0 12px"></label><label>パスワード<input id="password" type="password" maxlength="128" style="width:100%;margin:5px 0 12px" placeholder="8文字以上"></label><label id="recoveryLabel" hidden>復旧コード<input id="recovery" autocomplete="off" style="width:100%;margin:5px 0 12px"></label><button id="accountSubmit" class="primary">つづける</button> <button id="accountClose">戻る</button> <button id="recoverBtn">パスワードを忘れた</button><p id="accountNote" role="status" style="overflow-wrap:anywhere;font-size:13px"></p></div></section>
 <section id="room" hidden><div id="world"><div id="tvStage"><div id="tvFrame"><div id="tvPlayer"></div><div id="tvHold" hidden>放送を一時停止しています</div></div><div id="pzl" hidden>
 <div id="pBar"><button id="pExit">📺 TVに戻る</button><strong id="pInfo">接続中…</strong><b id="pClock"></b><button id="pZoom" aria-label="拡大率">1×</button><button id="pPan" hidden>移動</button><button id="pHint">見本</button></div>
-<div id="pWindow"><canvas id="pBoard" aria-label="ピースをドラッグ、または2枚をタップして交換"></canvas></div>
-<div id="pTip" role="status">ドラッグか2枚タップで交換 ・ 正解は固定</div></div><div id="tvControls"><button id="pJoin">🧩 パズル</button><b style="font-size:12px;letter-spacing:1px">TAMARIBA TV</b><button id="tvSound" type="button">🔊 音を出す</button><button id="tvMute" type="button">🔇 消音</button><button id="tvReport" type="button">通報</button><span id="tvFeedback" hidden><span class="feedbackPrompt">あなたにとってこの動画は？</span><button id="tvLike" type="button" aria-pressed="false">♡ いいね</button><span id="tvLikeNote" role="status"></span></span></div><small id="tvNote" role="status">試験放送｜再生ボタンで視聴できます。</small></div><div id="sceneWrap"><canvas id="scene" width="720" height="350" aria-label="テラス。タップで移動"></canvas></div></div><div id="dock"><div id="leftPanel"><div class="desktopHeading">アクション</div><div id="notice">行きたい場所をタップ。相手をタップすると会話をミュートできます。</div><div id="actions" hidden></div><div id="quick"></div><div id="quickHeading" class="desktopHeading">ひとこと</div><div id="muteList"></div><div id="roomTools"><button id="saveGuest" style="margin:8px">住人になる・キャラを保存</button><button id="settingsBtn" hidden style="margin:8px">みため・設定</button><button id="modOpen" hidden type="button">管理</button><button id="leave" type="button" style="margin:8px">入口に戻る</button></div></div><div id="centerFooter"><div id="requestBar" hidden><div id="requestText"></div><a id="requestLink" target="_blank" rel="noopener noreferrer">動画を確認</a><button id="requestVeto" type="button">今回は見送り</button></div><form id="chat"><input id="message" enterkeyhint="send" maxlength="1500" placeholder="話したくなったら…（YouTube URLもOK）"><button class="primary">話す</button></form></div></div><aside id="programPanel" aria-label="番組情報"><h2>放送中の番組</h2><div id="programTitle">番組を取得中…</div><p id="programGenre"></p><p id="programDescription"></p><progress id="programProgress" max="1" value="0"></progress><p id="programTime"></p><hr><h2>次の番組</h2><p id="programNext">番組準備中</p><p id="programQueue"></p></aside><div id="profilePanel" hidden style="margin:8px;padding:14px;background:#e7eee4;border-radius:12px"><canvas id="preview" width="280" height="180"></canvas><div id="wardrobe"></div><button id="resetLook" type="button">外見を初期状態に戻す</button><br><label for="displayName">表示名（1〜16文字）</label><div style="display:flex;gap:6px;margin-top:8px"><input id="displayName" maxlength="16" style="flex:1;min-width:0" autocomplete="off"><button id="profileSave" class="primary">保存</button><button id="profileClose">閉じる</button></div><p id="profileNote" role="status" style="font-size:13px;margin:8px 0 0"></p></div><div id="personPanel" hidden><h3 id="personName"></h3><button id="personMute">ミュート</button><button id="personReport">通報する</button><button id="personClose">閉じる</button></div><div id="modPanel" hidden><h3>管理者専用</h3><button id="modRefresh">更新</button><button id="modStop">放送停止</button><button id="modResume">放送再開</button><button id="modClose">閉じる</button><p id="modStatus" role="status"></p><div id="modContent"></div></div></section></main>
+<div id="pWindow"><canvas id="pBoard" aria-label="ピースを台紙にドラッグ、またはピースと台紙を順にタップ"></canvas></div>
+<div id="pPages" hidden><button id="pPrev">◀ 前</button> <span id="pPage"></span> <button id="pNext">次 ▶</button></div><div id="pTip" role="status">ピースを選び、合う場所にドラッグかタップ</div></div><div id="tvControls"><button id="pJoin">🧩 パズル</button><b style="font-size:12px;letter-spacing:1px">TAMARIBA TV</b><button id="tvSound" type="button">🔊 音を出す</button><button id="tvMute" type="button">🔇 消音</button><button id="tvReport" type="button">通報</button><span id="tvFeedback" hidden><span class="feedbackPrompt">あなたにとってこの動画は？</span><button id="tvLike" type="button" aria-pressed="false">♡ いいね</button><span id="tvLikeNote" role="status"></span></span></div><small id="tvNote" role="status">試験放送｜再生ボタンで視聴できます。</small></div><div id="sceneWrap"><canvas id="scene" width="720" height="350" aria-label="テラス。タップで移動"></canvas></div></div><div id="dock"><div id="leftPanel"><div class="desktopHeading">アクション</div><div id="notice">行きたい場所をタップ。相手をタップすると会話をミュートできます。</div><div id="actions" hidden></div><div id="quick"></div><div id="quickHeading" class="desktopHeading">ひとこと</div><div id="muteList"></div><div id="roomTools"><button id="saveGuest" style="margin:8px">住人になる・キャラを保存</button><button id="settingsBtn" hidden style="margin:8px">みため・設定</button><button id="modOpen" hidden type="button">管理</button><button id="leave" type="button" style="margin:8px">入口に戻る</button></div></div><div id="centerFooter"><div id="requestBar" hidden><div id="requestText"></div><a id="requestLink" target="_blank" rel="noopener noreferrer">動画を確認</a><button id="requestVeto" type="button">今回は見送り</button></div><form id="chat"><input id="message" enterkeyhint="send" maxlength="1500" placeholder="話したくなったら…（YouTube URLもOK）"><button class="primary">話す</button></form></div></div><aside id="programPanel" aria-label="番組情報"><h2>放送中の番組</h2><div id="programTitle">番組を取得中…</div><p id="programGenre"></p><p id="programDescription"></p><progress id="programProgress" max="1" value="0"></progress><p id="programTime"></p><hr><h2>次の番組</h2><p id="programNext">番組準備中</p><p id="programQueue"></p></aside><div id="profilePanel" hidden style="margin:8px;padding:14px;background:#e7eee4;border-radius:12px"><canvas id="preview" width="280" height="180"></canvas><div id="wardrobe"></div><button id="resetLook" type="button">外見を初期状態に戻す</button><br><label for="displayName">表示名（1〜16文字）</label><div style="display:flex;gap:6px;margin-top:8px"><input id="displayName" maxlength="16" style="flex:1;min-width:0" autocomplete="off"><button id="profileSave" class="primary">保存</button><button id="profileClose">閉じる</button></div><p id="profileNote" role="status" style="font-size:13px;margin:8px 0 0"></p></div><div id="personPanel" hidden><h3 id="personName"></h3><button id="personMute">ミュート</button><button id="personReport">通報する</button><button id="personClose">閉じる</button></div><div id="modPanel" hidden><h3>管理者専用</h3><button id="modRefresh">更新</button><button id="modStop">放送停止</button><button id="modResume">放送再開</button><button id="modClose">閉じる</button><p id="modStatus" role="status"></p><div id="modContent"></div></div></section></main>
 <script>
 (()=>{const $=id=>document.getElementById(id),c=$('scene'),W=720,H=520;let g=c.getContext('2d');
 const desktopMedia=matchMedia('(min-width:1100px) and (min-height:650px) and (hover:hover) and (pointer:fine)');
@@ -502,12 +502,15 @@ const puzzleUI=(()=>{
   if(box.hidden)return;
   const fresh=state?.round!==d.round;
   if(fresh){img=island(d.round);drag=null;selected=-1;scale(1);hint=false;$('pHint').setAttribute('aria-pressed','false')}
-  const done=d.board.reduce((n,v,i)=>n+(v===i),0);
+  const done=d.board.reduce((n,v,i)=>n+(v===-1),0);
   if(!fresh&&done>state.done)sound();
   if(!fresh&&selected>=0&&(state.board[selected]!==d.board[selected]||d.holds[selected]&&d.holds[selected]!==uid)){selected=-1;drag=null}
-  state={...d,done};end=performance.now()+d.left*1000;
+  state={...d,done};
+  if(fresh){page=0;cuts=d.board.map((_,i)=>cut(i))}
+  fixed=d.board.map(()=>true);for(const i of d.board)if(i>=0)fixed[i]=false;
+  layout();end=performance.now()+d.left*1000;
   $('pInfo').textContent='Lv.'+d.level+'　'+done+'/'+d.board.length;
-  $('pTip').textContent=d.phase==='clear'?'完成！ 次の挑戦へ':d.phase==='timeout'?'時間切れ ・ 30ピースから再挑戦':'ドラッグか2枚タップで交換 ・ 正解は固定';
+  $('pTip').textContent=d.phase==='clear'?'完成！ 次の挑戦へ':d.phase==='timeout'?'時間切れ ・ 30ピースから再挑戦':'ピースを選び、合う場所にドラッグかタップ';
   tick();paint()
  }
  function tick(){
@@ -516,76 +519,111 @@ const puzzleUI=(()=>{
   $('pClock').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
  }
  setInterval(tick,250);
- function path(i,w,h){
-  const x=i%state.cols*w,y=Math.floor(i/state.cols)*h;
-  ctx.beginPath();ctx.moveTo(x,y);
-  function edge(dx,dy,tab){
-   if(tab){
-    const r=Math.min(w,h)*.15*tab,l=Math.hypot(dx,dy),a=dy/l*r,b=-dx/l*r;
-    const u=x0+dx*.5,v=y0+dy*.5;
-    ctx.lineTo(u-dx*.09,v-dy*.09);
-    ctx.bezierCurveTo(u-dx*.23+a*1.45,v-dy*.23+b*1.45,u+dx*.23+a*1.45,v+dy*.23+b*1.45,u+dx*.09,v+dy*.09)
+ // One seam per adjoining pair. The neighbour traces the same curve backwards.
+ let page=0,slots=[],cuts=[],fixed=[];
+ const X=300,Y=222,BW=1000,BH=562.5;
+ function cut(i){
+  const {cols:C,rows:R,round}=state,w=1600/C,h=900/R;
+  const x=i%C,y=Math.floor(i/C),p=new Path2D();
+  let u=x*w,v=y*h;p.moveTo(u,v);
+  function side(dx,dy,key,reverse,flat){
+   let n=Math.imul(key+round*3917,0x45d9f3b);
+   n=Math.imul(n^(n>>>16),0x45d9f3b)>>>0;
+   const len=Math.hypot(dx,dy),m=Math.min(w,h);
+   const center=.5+((n%23)-11)*.009*(reverse?-1:1);
+   const r=m*(.18+((n>>>8)%7)*.01)*((n&128)?1:-1)*(reverse?-1:1);
+   function pt(a,b){return [u+dx*center+(dx*a*m+dy*b*r)/len,v+dy*center+(dy*a*m-dx*b*r)/len]}
+   if(!flat){
+    p.lineTo(...pt(-.17,0));
+    p.bezierCurveTo(...pt(-.04,0),...pt(-.10,.25),...pt(-.125,.48));
+    p.bezierCurveTo(...pt(-.18,1.25),...pt(.18,1.25),...pt(.125,.48));
+    p.bezierCurveTo(...pt(.10,.25),...pt(.04,0),...pt(.17,0))
    }
-   ctx.lineTo(x0+=dx,y0+=dy)
+   p.lineTo(u+=dx,v+=dy)
   }
-  let x0=x,y0=y;
-  edge(w,0,i>=state.cols?-1:0);edge(0,h,i%state.cols!==state.cols-1?1:0);
-  edge(-w,0,i+state.cols<state.board.length?1:0);edge(0,-h,i%state.cols?-1:0);ctx.closePath()
+  side(w,0,2*i,false,y===0);side(0,h,2*i+3,false,x===C-1);
+  side(-w,0,2*(i+C),true,y===R-1);side(0,-h,2*i+1,true,x===0);
+  p.closePath();return p
  }
+ function tile(i,x,y,z,stroke){
+  const w=1600/state.cols,h=900/state.rows,a=i%state.cols*w,b=Math.floor(i/state.cols)*h;
+  ctx.save();ctx.translate(x,y);ctx.scale(z,z);ctx.translate(-a-w/2,-b-h/2);
+  ctx.save();ctx.clip(cuts[i]);ctx.drawImage(img,-64,-64);ctx.restore();
+  ctx.strokeStyle=stroke;ctx.lineWidth=(stroke==='#ffd568'?5:1.5)/z;ctx.stroke(cuts[i]);ctx.restore()
+ }
+ function layout(){
+  const pages=Math.ceil(state.board.length/30);
+  const active=k=>state.board.slice(k*30,k*30+30).some(i=>i!==-1);
+  if(!active(page)&&state.done<state.board.length)while(!active(page))page=(page+1)%pages;
+  $('pPages').hidden=pages===1;
+  $('pPage').textContent=(page+1)+'/'+pages;
+  slots=[];
+  for(let k=0;k<30;k++){
+   const a=page*30+k,i=state.board[a];if(i==null||i<0)continue;
+   const x=k<24?(k<12?76:1376)+(k%2)*148:390+(k-24)*164;
+   const y=k<24?75+Math.floor(k%12/2)*150:101;
+   slots.push({x,y,a,i})
+  }
+ }
+ for(const [id,dir] of [['pPrev',-1],['pNext',1]])$(id).onclick=()=>{
+  if(!state||state.phase!=='play')return;
+  if(selected>=0)drop(-1);
+  const pages=Math.ceil(state.board.length/30);
+  do{page=(page+pages+dir)%pages}while(state.board.slice(page*30,page*30+30).every(i=>i<0));
+  layout();paint()
+ };
  function paint(){
   if(!state)return;
-  ctx.drawImage(img,-64,-64);
-  if(hint||state.phase==='clear')return;
-  const {cols,rows,board:tiles,holds}=state,w=1600/cols,h=900/rows;
-  tiles.forEach((v,i)=>{
-   if(i===v)return;
-   ctx.save();path(i,w,h);ctx.clip();
-   ctx.fillStyle='#254550';ctx.fillRect(0,0,1600,900);
-   const pad=Math.min(w,h)*.2;
-   ctx.drawImage(img,64+v%cols*w,64+Math.floor(v/cols)*h,w+pad,h+pad,
-    i%cols*w,Math.floor(i/cols)*h,w+pad,h+pad);
-   ctx.restore()
-  });
-  tiles.forEach((v,i)=>{
-   if(i===v)return;
-   path(i,w,h);ctx.lineWidth=state.cols>20?1.5:3;ctx.strokeStyle='#142b40ba';ctx.stroke();
-   const owner=holds[i];
-   if(i===selected||owner){
-    ctx.fillStyle=owner&&owner!==uid?'#ff847c77':'#fff55155';ctx.fill();
-    ctx.strokeStyle='#fff5a0';ctx.lineWidth=5;ctx.stroke();
-    if(owner&&owner!==uid){
-     ctx.fillStyle='#183339';ctx.font='bold 24px sans-serif';ctx.textAlign='center';
-     ctx.fillText(players[owner]?.name||'…',(i%cols+.5)*w,(Math.floor(i/cols)+.5)*h,w*.9)
-    }
-   }
-  });
-  if(drag?.moving){
-   const v=tiles[selected];
-   ctx.save();ctx.globalAlpha=.85;
-   ctx.translate(drag.x-(selected%cols+.5)*w,drag.y-(Math.floor(selected/cols)+.5)*h);
-   path(selected,w,h);ctx.clip();
-   ctx.drawImage(img,(selected%cols-v%cols)*w-64,(Math.floor(selected/cols)-Math.floor(v/cols))*h-64);ctx.restore()
+  const w=BW/state.cols,h=BH/state.rows;
+  ctx.fillStyle='#122b34';ctx.fillRect(0,0,1600,900);
+  if(state.phase==='clear'){ctx.drawImage(img,-64,-64);return}
+  ctx.fillStyle='#24444d';ctx.fillRect(X,Y,BW,BH);
+  ctx.strokeStyle='#b9dedc';ctx.lineWidth=3;ctx.strokeRect(X,Y,BW,BH);
+  if(hint)ctx.drawImage(img,64,64,1600,900,X,Y,BW,BH);
+  else{
+   ctx.save();ctx.translate(X,Y);ctx.scale(BW/1600,BH/900);
+   ctx.lineWidth=2;ctx.strokeStyle='#94c2c46b';
+   for(let i=0;i<cuts.length;i++)if(!fixed[i])ctx.stroke(cuts[i]);
+   ctx.restore();
+   for(let i=0;i<fixed.length;i++)if(fixed[i])tile(i,X+(i%state.cols+.5)*w,Y+(Math.floor(i/state.cols)+.5)*h,BW/1600,'#f2ffff45')
   }
+  for(const {i,a,x,y} of slots){
+   const owner=state.holds[a],busy=owner&&owner!==uid;
+   if(selected===a&&drag?.moving)continue;
+   ctx.globalAlpha=busy?.45:1;
+   tile(i,x,y,94/Math.max(1600/state.cols,900/state.rows),selected===a?'#ffd568':'#fffffe99');
+   ctx.globalAlpha=1;
+   if(busy){ctx.fillStyle='white';ctx.font='bold 23px sans-serif';ctx.textAlign='center';ctx.fillText(players[owner]?.name||'…',x,y+8,134)}
+  }
+  if(drag?.moving&&selected>=0)tile(state.board[selected],drag.x,drag.y,BW/1600,'#ffd568');
  }
  function pos(e){
   const r=board.getBoundingClientRect(),x=(e.clientX-r.left)*1600/r.width,y=(e.clientY-r.top)*900/r.height;
-  return {x,y,i:x<0||x>=1600||y<0||y>=900?-1:Math.floor(y*state.rows/900)*state.cols+Math.floor(x*state.cols/1600)}
+  const a=slots.find(s=>Math.abs(s.x-x)<73&&Math.abs(s.y-y)<74)?.a??-1;
+  let b=-1;
+  if(x>=X&&x<X+BW&&y>=Y&&y<Y+BH){
+   b=Math.floor((y-Y)*state.rows/BH)*state.cols+Math.floor((x-X)*state.cols/BW);
+   if(selected>=0){
+    const i=state.board[selected],w=BW/state.cols,h=BH/state.rows;
+    if(Math.abs((x-X)/w-i%state.cols-.5)<.55&&Math.abs((y-Y)/h-Math.floor(i/state.cols)-.5)<.55)b=i
+   }
+  }
+  return {x,y,a,b}
  }
- function free(i){return i>=0&&state.board[i]!==i&&(!state.holds[i]||state.holds[i]===uid)}
- function drop(i){
+ function drop(b){
   const a=selected;selected=-1;drag=null;
-  if(a>=0&&free(i)&&i!==a)tell('swap',{a,b:i,piece:state.board[a],other:state.board[i]});
-  else tell('release');
+  if(a>=0&&b===state.board[a])tell('place',{a,b,piece:b});
+  else {tell('release');if(b>=0)$('pTip').textContent='そこには合わないみたい。別の形を探してみよう'}
   paint()
  }
  board.onpointerdown=e=>{
   if(!state||state.phase!=='play'||hint||drag||!e.isPrimary)return;
   try{audio??=new AudioContext();if(audio.state==='suspended')audio.resume()}catch{}
-  const {i}=pos(e);
-  if(selected>=0){drop(i);return}
-  if(!free(i))return;
-  selected=i;drag={id:e.pointerId,left:e.clientX,top:e.clientY};
-  board.setPointerCapture(e.pointerId);tell('hold',{a:i,piece:state.board[i]});paint()
+  const {a,b}=pos(e);
+  if(selected>=0&&(a<0||a===selected)){drop(b);return}
+  if(a<0||state.holds[a]&&state.holds[a]!==uid)return;
+  selected=a;drag={id:e.pointerId,left:e.clientX,top:e.clientY};
+  board.setPointerCapture(e.pointerId);tell('hold',{a,piece:state.board[a]});paint()
  };
  board.onpointermove=e=>{
   if(!drag||drag.id!==e.pointerId)return;
@@ -596,7 +634,7 @@ const puzzleUI=(()=>{
  };
  board.onpointerup=e=>{
   if(!drag||drag.id!==e.pointerId)return;
-  if(drag.moving)drop(pos(e).i);else drag=null
+  if(drag.moving)drop(pos(e).b);else drag=null
  };
  board.onpointercancel=()=>{if(drag)drop(-1)};
  return {update,count,close}

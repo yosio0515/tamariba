@@ -923,12 +923,12 @@ async def socket(request):
                     elif kind == "puzzle":
                         if now-puzzle.last.get(uid,-1)<.025 and d.get("op")=="hold":
                             continue
-                        if d.get("op")=="swap" and now-puzzle.last.get((uid,"swap"),-1)<.06:
+                        if d.get("op")=="place" and now-puzzle.last.get((uid,"place"),-1)<.06:
                             continue
                         if d.get("op")=="hold":
                             puzzle.last[uid] = now
-                        if d.get("op")=="swap":
-                            puzzle.last[uid,"swap"] = now
+                        if d.get("op")=="place":
+                            puzzle.last[uid,"place"] = now
                         if puzzle.handle(uid,d,now):
                             await puzzle.publish(players,send_room,d.get("op") in ("join","leave"))
                         continue
@@ -999,7 +999,7 @@ async def socket(request):
     finally:
         async with lock:
             puzzle.leave(uid)
-            puzzle.last.pop((uid,"swap"),None)
+            puzzle.last.pop((uid,"place"),None)
             players.pop(uid,None)
             await broadcast()
     return ws

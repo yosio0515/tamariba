@@ -25,10 +25,6 @@ class Puzzle:
         self.cols, self.rows = LEVELS[level]
         self.board = list(range(self.cols*self.rows))
         random.shuffle(self.board)
-        for i,v in enumerate(self.board):
-            if i == v:
-                j = (i+1)%len(self.board)
-                self.board[i], self.board[j] = self.board[j], self.board[i]
 
     def tick(self, now):
         expired = [u for u,(_,end) in self.holds.items() if now>=end]
@@ -72,7 +68,7 @@ class Puzzle:
         if op == "release":
             return self.holds.pop(uid,None) is not None
         a,b = d.get("a"),d.get("b")
-        if type(a)!=int or not 0<=a<len(self.board) or a==self.board[a] or self.board[a]!=d.get("piece"):
+        if type(a)!=int or not 0<=a<len(self.board) or self.board[a]<0 or self.board[a]!=d.get("piece"):
             return False
         busy = {i for u,(i,t) in self.holds.items() if u!=uid and t>now}
         if a in busy:
@@ -80,13 +76,13 @@ class Puzzle:
         if op == "hold":
             self.holds[uid] = (a,now+7)
             return True
-        if op!="swap" or type(b)!=int or not 0<=b<len(self.board) or a==b:
+        if op!="place" or type(b)!=int:
             return False
         self.holds.pop(uid,None)
-        if b in busy or b==self.board[b] or self.board[b]!=d.get("other"):
+        if b!=self.board[a]:
             return True
-        self.board[a],self.board[b] = self.board[b],self.board[a]
-        if all(i==v for i,v in enumerate(self.board)):
+        self.board[a] = -1
+        if all(v==-1 for v in self.board):
             self.phase = "clear"
             self.until = now+4
             self.holds.clear()
