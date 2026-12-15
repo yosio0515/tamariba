@@ -11,6 +11,8 @@ from aiohttp import ClientSession, ClientTimeout
 from pathlib import Path
 from aiohttp import web
 import auth
+from puzzle import Puzzle
+puzzle = Puzzle()
 
 players = {}
 GUEST_NAMES = ("ななしさん","おさんぽさん","ひなたさん","のんびりさん","よりみちさん","おひるねさん","そよかぜさん","ふらっとさん","こもれびさん","ぽかぽかさん","まったりさん","ぶらりさん","おちゃさん","ひとやすみさん","きまぐれさん","ほのぼのさん","くもさん","つきみさん","ことりさん","おもちさん")
@@ -811,7 +813,7 @@ async def pet_lifecycle(app):
     await asyncio.gather(task,return_exceptions=True)
 
 async def broadcast():
-    data = {"type": "state", "players": snapshot(), "pets": pets, "now": time.time(), "tv": tv_program()}
+    data = {"type": "state", "players": snapshot(), "puzzleCount":len(puzzle.members), "pets": pets, "now": time.time(), "tv": tv_program()}
     await send_room(data)
 
 async def send_room(data):
@@ -918,6 +920,18 @@ async def socket(request):
                         players[uid] = p
                     elif uid not in players:
                         continue
+                    elif kind == "puzzle":
+                        if now-puzzle.last.get(uid,-1)<.025 and d.get("op")=="hold":
+                            continue
+                        if d.get("op")=="swap" and now-puzzle.last.get((uid,"swap"),-1)<.06:
+                            continue
+                        if d.get("op")=="hold":
+                            puzzle.last[uid] = now
+                        if d.get("op")=="swap":
+                            puzzle.last[uid,"swap"] = now
+                        if puzzle.handle(uid,d,now):
+                            await puzzle.publish(players,send_room,d.get("op") in ("join","leave"))
+                        continue
                     elif kind == "pet":
                         idx = d.get("id")
                         if type(idx) is not int or not 0 <= idx < len(pets):
@@ -984,6 +998,8 @@ async def socket(request):
                 continue
     finally:
         async with lock:
+            puzzle.leave(uid)
+            puzzle.last.pop((uid,"swap"),None)
             players.pop(uid,None)
             await broadcast()
     return ws
@@ -1000,7 +1016,21 @@ async def profile_changed(updated):
 async def tv_status_page(request):
     return web.Response(text="<!doctype html><html lang=\"ja\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>TAMARIBA TV 番組収集状況</title><style>\n*{box-sizing:border-box}body{margin:0;background:#f7f3e9;color:#403c32;font:15px system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:24px 16px}h1{color:#527965;font-size:23px;letter-spacing:2px}h2{font-size:17px;color:#527965}small{color:#746d60}a{color:#527965}button{font:inherit;border:1px solid #a7b9a9;background:#fffdf7;border-radius:8px;padding:8px 14px;color:#42604e;cursor:pointer}.head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.card,section{background:#fffdf8;border:1px solid #e0d8c8;border-radius:12px;padding:16px}.card strong{display:block;font-size:27px;color:#527965;margin-top:6px}section{margin-top:14px}progress{width:100%;height:14px;accent-color:#658e7b}.barrow{display:grid;grid-template-columns:minmax(100px,140px) 1fr 38px;align-items:center;gap:10px;margin:9px 0}.track{height:11px;background:#eee9dd;border-radius:8px;overflow:hidden}.bar{height:100%;background:#85a48c;border-radius:8px}.num{text-align:right;font-variant-numeric:tabular-nums}.zero{color:#817b71}summary{cursor:pointer;color:#527965;font-weight:600}#recent{display:flex;gap:6px;flex-wrap:wrap}.chip{background:#e9eee4;border-radius:12px;padding:5px 9px}#status{font-size:12px;color:#716b60}\n</style><main><div class=\"head\"><div><small>番組ライブラリー / 読み取り専用</small><h1>TAMARIBA TV</h1></div><button id=\"refresh\">更新する</button></div><p id=\"status\" role=\"status\">取得中…</p><div class=\"cards\" id=\"cards\"></div><section><h2>収集目標への進捗</h2><progress id=\"progress\" max=\"100\" value=\"0\"></progress><p id=\"progressText\"></p></section><section><h2>大分類別の保有本数</h2><div id=\"groups\"></div></section><section><h2>最近放送した題材</h2><div id=\"recent\"></div></section><section><details><summary>小分類別の保有本数</summary><div id=\"topics\"></div></details></section><section><h2>収集・保存の状態</h2><div id=\"health\"></div></section><p><a href=\"/\">TAMARIBAへ戻る</a> · <a href=\"/api/tv/library\">元のJSONデータ</a></p></main><script>\nconst $=id=>document.getElementById(id);\nfunction el(tag,value,cls){const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;return n}\nfunction card(label,value){const n=el('div',undefined,'card');n.append(el('small',label),el('strong',value));return n}\nfunction bars(id,obj){const root=$(id);root.replaceChildren();const entries=Object.entries(obj||{}).sort((a,b)=>b[1]-a[1]);const max=Math.max(1,...entries.map(x=>x[1]));for(const [name,count] of entries){const row=el('div',undefined,'barrow');const track=el('div',undefined,'track'),bar=el('div',undefined,'bar');bar.style.width=(100*count/max)+'%';track.append(bar);row.append(el('span',name,count?'':'zero'),track,el('span',count+'本','num'));root.append(row)}if(!entries.length)root.append(el('p','まだデータがありません'))}\nfunction date(t){return t?new Date(t*1000).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'}):'記録なし'}\nasync function refresh(){ $('refresh').disabled=true;try{const res=await fetch('/api/tv/library',{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);const d=await res.json();const count=d.count||0,target=d.target||1000,errors=Object.values(d.collection_errors||{}).reduce((a,b)=>a+Number(b),0);$('cards').replaceChildren(card('現在の保有数',count+'本'),card('直近の追加数',d.added==null?'記録なし':d.added+'本'),card('放送履歴の動画数',(d.history_count||0)+'本'),card('収集対象の小分類',(d.topic_catalogue_count||0)+'種類'));$('progress').value=100*count/target;$('progressText').textContent=count+' / '+target+'本（'+(100*count/target).toFixed(1)+'%）';bars('groups',d.group_counts);bars('topics',d.topic_counts);$('recent').replaceChildren(...(d.recent_topics||d.recent_groups||[]).map(x=>el('span',x,'chip')));$('health').replaceChildren(...['永続保存：'+(d.persistent?'有効':'未接続'),'収集状態：'+({ready:'準備完了',fallback:'初期表示状態',collecting:'収集中'}[d.state]||d.state||'不明'),'最終収集：'+date(d.last_collect),'記録されたエラー：'+errors+'件','再試行予定：'+date(d.retry_after),'エラー詳細：'+(Object.entries(d.collection_errors||{}).map(x=>x.join(' × ')).join('、')||'なし')].map(x=>el('p',x)));$('status').textContent='表示更新：'+new Date().toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})+'（日本時間）';}catch(e){$('status').textContent='取得できませんでした。更新ボタンで再試行してください。'}finally{$('refresh').disabled=false}}\n$('refresh').onclick=refresh;refresh();\n</script></html>", content_type="text/html", headers={"Cache-Control":"no-store"})
 
+async def puzzle_lifecycle(app):
+    async def timer():
+        while True:
+            await asyncio.sleep(.25)
+            if puzzle.members:
+                async with lock:
+                    if puzzle.tick(time.monotonic()):
+                        await puzzle.publish(players,send_room)
+    task = asyncio.create_task(timer())
+    yield
+    task.cancel()
+    await asyncio.gather(task,return_exceptions=True)
+
 app = web.Application()
+app.cleanup_ctx.append(puzzle_lifecycle)
 app["profile_changed"] = profile_changed
 app.router.add_get("/", index)
 app.router.add_get("/characters/{sheet}.png", character_sheet)

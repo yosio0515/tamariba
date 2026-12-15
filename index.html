@@ -114,9 +114,20 @@ html.chatTyping #chat input{font-size:16px}
  #chat{position:relative}
  html.chatTyping #dock{max-height:55%;overflow:auto}
 }
+#tvStage.playPuzzle #tvFrame,#tvStage.playPuzzle #tvControls,#tvStage.playPuzzle #tvNote,#pzl[hidden]{display:none!important}
+#pzl{width:min(100%,85dvh,var(--theater-width,790px));margin:auto;color:#f8f3df;background:#244b49;border-radius:10px;overflow:hidden}
+#pBar{display:flex;gap:4px;justify-content:space-between;align-items:center;padding:4px;font-size:clamp(10px,2.8vw,14px);font-variant-numeric:tabular-nums}
+#pBar button,#pJoin{background:#f9e9bd;color:#234444;border:0;padding:5px 7px;font-size:11px;white-space:nowrap}
+#pClock{color:#ffe097}#pWindow{overflow:auto;overscroll-behavior:contain;aspect-ratio:16/9;background:#132d38}
+#pBoard{display:block;width:100%;aspect-ratio:16/9;touch-action:none;cursor:grab}
+#pTip{font-size:11px;padding:3px}#pHint[aria-pressed=true]{background:#ffbe89}
+@media(max-width:600px){#pWindow{max-height:32dvh}#pBar button{padding:5px 4px}#pzl{max-width:calc(var(--room-vh,100dvh)*.56)}}
 </style></head><body><main><header><h1>TAMARIBA</h1><small id="status">α 0.8</small></header>
 <section id="entry"><h2>ただ、そこにいていい。</h2><p>今日のあなたを選んでね。</p><div id="choices"></div><input id="nick" maxlength="16" placeholder="ニックネーム（任意）"><button id="enter" class="primary">あそびにいく →</button><small id="entryNote">登録不要・ゲスト入室できます</small><div id="residentWelcome" hidden style="margin:12px"></div><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px"><button id="registerBtn">住人になる</button><button id="loginBtn">住人の方はこちら</button><button id="residentEnter" hidden class="primary">おかえりなさい・入室</button><button id="logoutBtn" hidden>ログアウト</button></div><div id="account" hidden style="max-width:420px;margin:auto;padding:16px;background:#e7eee4;border-radius:12px;text-align:left"><h3 id="accountTitle"></h3><label>ログインID<input id="loginId" autocomplete="username" maxlength="32" placeholder="半角英数4文字以上" style="width:100%;margin:5px 0 12px"></label><label>パスワード<input id="password" type="password" maxlength="128" style="width:100%;margin:5px 0 12px" placeholder="8文字以上"></label><label id="recoveryLabel" hidden>復旧コード<input id="recovery" autocomplete="off" style="width:100%;margin:5px 0 12px"></label><button id="accountSubmit" class="primary">つづける</button> <button id="accountClose">戻る</button> <button id="recoverBtn">パスワードを忘れた</button><p id="accountNote" role="status" style="overflow-wrap:anywhere;font-size:13px"></p></div></section>
-<section id="room" hidden><div id="world"><div id="tvStage"><div id="tvFrame"><div id="tvPlayer"></div><div id="tvHold" hidden>放送を一時停止しています</div></div><div id="tvControls"><b style="font-size:12px;letter-spacing:1px">TAMARIBA TV</b><button id="tvSound" type="button">🔊 音を出す</button><button id="tvMute" type="button">🔇 消音</button><button id="tvReport" type="button">通報</button><span id="tvFeedback" hidden><span class="feedbackPrompt">あなたにとってこの動画は？</span><button id="tvLike" type="button" aria-pressed="false">♡ いいね</button><span id="tvLikeNote" role="status"></span></span></div><small id="tvNote" role="status">試験放送｜再生ボタンで視聴できます。</small></div><div id="sceneWrap"><canvas id="scene" width="720" height="350" aria-label="テラス。タップで移動"></canvas></div></div><div id="dock"><div id="leftPanel"><div class="desktopHeading">アクション</div><div id="notice">行きたい場所をタップ。相手をタップすると会話をミュートできます。</div><div id="actions" hidden></div><div id="quick"></div><div id="quickHeading" class="desktopHeading">ひとこと</div><div id="muteList"></div><div id="roomTools"><button id="saveGuest" style="margin:8px">住人になる・キャラを保存</button><button id="settingsBtn" hidden style="margin:8px">みため・設定</button><button id="modOpen" hidden type="button">管理</button><button id="leave" type="button" style="margin:8px">入口に戻る</button></div></div><div id="centerFooter"><div id="requestBar" hidden><div id="requestText"></div><a id="requestLink" target="_blank" rel="noopener noreferrer">動画を確認</a><button id="requestVeto" type="button">今回は見送り</button></div><form id="chat"><input id="message" enterkeyhint="send" maxlength="1500" placeholder="話したくなったら…（YouTube URLもOK）"><button class="primary">話す</button></form></div></div><aside id="programPanel" aria-label="番組情報"><h2>放送中の番組</h2><div id="programTitle">番組を取得中…</div><p id="programGenre"></p><p id="programDescription"></p><progress id="programProgress" max="1" value="0"></progress><p id="programTime"></p><hr><h2>次の番組</h2><p id="programNext">番組準備中</p><p id="programQueue"></p></aside><div id="profilePanel" hidden style="margin:8px;padding:14px;background:#e7eee4;border-radius:12px"><canvas id="preview" width="280" height="180"></canvas><div id="wardrobe"></div><button id="resetLook" type="button">外見を初期状態に戻す</button><br><label for="displayName">表示名（1〜16文字）</label><div style="display:flex;gap:6px;margin-top:8px"><input id="displayName" maxlength="16" style="flex:1;min-width:0" autocomplete="off"><button id="profileSave" class="primary">保存</button><button id="profileClose">閉じる</button></div><p id="profileNote" role="status" style="font-size:13px;margin:8px 0 0"></p></div><div id="personPanel" hidden><h3 id="personName"></h3><button id="personMute">ミュート</button><button id="personReport">通報する</button><button id="personClose">閉じる</button></div><div id="modPanel" hidden><h3>管理者専用</h3><button id="modRefresh">更新</button><button id="modStop">放送停止</button><button id="modResume">放送再開</button><button id="modClose">閉じる</button><p id="modStatus" role="status"></p><div id="modContent"></div></div></section></main>
+<section id="room" hidden><div id="world"><div id="tvStage"><div id="tvFrame"><div id="tvPlayer"></div><div id="tvHold" hidden>放送を一時停止しています</div></div><div id="pzl" hidden>
+<div id="pBar"><button id="pExit">📺 TVに戻る</button><strong id="pInfo">接続中…</strong><b id="pClock"></b><button id="pZoom" aria-label="拡大率">1×</button><button id="pPan" hidden>移動</button><button id="pHint">見本</button></div>
+<div id="pWindow"><canvas id="pBoard" aria-label="ピースをドラッグ、または2枚をタップして交換"></canvas></div>
+<div id="pTip" role="status">ドラッグか2枚タップで交換 ・ 正解は固定</div></div><div id="tvControls"><button id="pJoin">🧩 パズル</button><b style="font-size:12px;letter-spacing:1px">TAMARIBA TV</b><button id="tvSound" type="button">🔊 音を出す</button><button id="tvMute" type="button">🔇 消音</button><button id="tvReport" type="button">通報</button><span id="tvFeedback" hidden><span class="feedbackPrompt">あなたにとってこの動画は？</span><button id="tvLike" type="button" aria-pressed="false">♡ いいね</button><span id="tvLikeNote" role="status"></span></span></div><small id="tvNote" role="status">試験放送｜再生ボタンで視聴できます。</small></div><div id="sceneWrap"><canvas id="scene" width="720" height="350" aria-label="テラス。タップで移動"></canvas></div></div><div id="dock"><div id="leftPanel"><div class="desktopHeading">アクション</div><div id="notice">行きたい場所をタップ。相手をタップすると会話をミュートできます。</div><div id="actions" hidden></div><div id="quick"></div><div id="quickHeading" class="desktopHeading">ひとこと</div><div id="muteList"></div><div id="roomTools"><button id="saveGuest" style="margin:8px">住人になる・キャラを保存</button><button id="settingsBtn" hidden style="margin:8px">みため・設定</button><button id="modOpen" hidden type="button">管理</button><button id="leave" type="button" style="margin:8px">入口に戻る</button></div></div><div id="centerFooter"><div id="requestBar" hidden><div id="requestText"></div><a id="requestLink" target="_blank" rel="noopener noreferrer">動画を確認</a><button id="requestVeto" type="button">今回は見送り</button></div><form id="chat"><input id="message" enterkeyhint="send" maxlength="1500" placeholder="話したくなったら…（YouTube URLもOK）"><button class="primary">話す</button></form></div></div><aside id="programPanel" aria-label="番組情報"><h2>放送中の番組</h2><div id="programTitle">番組を取得中…</div><p id="programGenre"></p><p id="programDescription"></p><progress id="programProgress" max="1" value="0"></progress><p id="programTime"></p><hr><h2>次の番組</h2><p id="programNext">番組準備中</p><p id="programQueue"></p></aside><div id="profilePanel" hidden style="margin:8px;padding:14px;background:#e7eee4;border-radius:12px"><canvas id="preview" width="280" height="180"></canvas><div id="wardrobe"></div><button id="resetLook" type="button">外見を初期状態に戻す</button><br><label for="displayName">表示名（1〜16文字）</label><div style="display:flex;gap:6px;margin-top:8px"><input id="displayName" maxlength="16" style="flex:1;min-width:0" autocomplete="off"><button id="profileSave" class="primary">保存</button><button id="profileClose">閉じる</button></div><p id="profileNote" role="status" style="font-size:13px;margin:8px 0 0"></p></div><div id="personPanel" hidden><h3 id="personName"></h3><button id="personMute">ミュート</button><button id="personReport">通報する</button><button id="personClose">閉じる</button></div><div id="modPanel" hidden><h3>管理者専用</h3><button id="modRefresh">更新</button><button id="modStop">放送停止</button><button id="modResume">放送再開</button><button id="modClose">閉じる</button><p id="modStatus" role="status"></p><div id="modContent"></div></div></section></main>
 <script>
 (()=>{const $=id=>document.getElementById(id),c=$('scene'),W=720,H=520;let g=c.getContext('2d');
 const desktopMedia=matchMedia('(min-width:1100px) and (min-height:650px) and (hover:hover) and (pointer:fine)');
@@ -157,7 +168,7 @@ function fitRoom(){
  }else{
    if(c.width!==720)c.width=720;if(c.height!==350)c.height=350;
    // Use one width for both the television's outer frame and the visible deck.
-   const frame=$('tvFrame');
+   const frame=$('pzl').hidden?$('tvFrame'):$('pzl');
    const w=Math.max(1,Math.min(box.clientWidth,frame.getBoundingClientRect().width));
    const h=Math.min(box.clientHeight,w*350/720);
    c.style.width=w+'px';c.style.height=h+'px';
@@ -325,7 +336,7 @@ async function tvFetch(){
 }
 function applyHold(){let stop=!!tvProgram?.suspended;$('tvHold').hidden=!stop;let frame=$('tvFrame').querySelector('iframe')||$('tvPlayer');if(frame)frame.hidden=stop;if(stop&&tvReady){tv.pauseVideo();tvLoaded=''}return stop}
 function tvSync(force=false){
- if(!tvRequested||!tvReady||!tvProgram||document.hidden||applyHold())return;
+ if(!$("pzl").hidden||!tvRequested||!tvReady||!tvProgram||document.hidden||applyHold())return;
  let target=tvTarget(),key=tvProgram.video_id+':'+tvProgram.started_at;
  if(tvLoaded!==key){tvLoaded=key;tvLastSeek=performance.now();tv.loadVideoById({videoId:tvProgram.video_id,startSeconds:target});return}
  let state=tv.getPlayerState(),actual=tv.getCurrentTime();
@@ -349,7 +360,7 @@ function tvOpen(){
  if(!window.YT?.Player&&!document.getElementById('ytApi')){let script=document.createElement('script');script.id='ytApi';script.src='https://www.youtube.com/iframe_api';script.onerror=()=>{tvStatus('YouTubeに接続できません。');script.remove()};document.head.append(script)}
  tvFetch();tvTimer=setInterval(tvFetch,10000);tvLoop=setInterval(()=>{if(tvProgram&&performance.now()/1000+tvClock>=tvProgram.started_at+tvProgram.duration)tvFetch();else tvSync()},3000)
 }
-function tvClose(){if(chatTyping){$('message').blur();document.documentElement.classList.remove('chatTyping');chatTyping=false;}tvRequested=false;requestState=null;renderRequest();tvGeneration++;clearInterval(tvTimer);clearInterval(tvLoop);tvProgram=null;likePending='';clearTimeout(likeTimer);$('tvLikeNote').textContent='';renderLike();tvLoaded='';if(tvReady&&tv){tv.pauseVideo();tv.mute()}tvSoundOn=false}
+function tvClose(){puzzleUI.close();if(chatTyping){$('message').blur();document.documentElement.classList.remove('chatTyping');chatTyping=false;}tvRequested=false;requestState=null;renderRequest();tvGeneration++;clearInterval(tvTimer);clearInterval(tvLoop);tvProgram=null;likePending='';clearTimeout(likeTimer);$('tvLikeNote').textContent='';renderLike();tvLoaded='';if(tvReady&&tv){tv.pauseVideo();tv.mute()}tvSoundOn=false}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tvRequested)tvFetch()});
 $('tvSound').onclick=()=>{if(tvProgram?.suspended)return;if(!tvReady){tvStatus('テレビの準備後にもう一度、音を出すを押してください。');return}tvSoundOn=true;tv.unMute();tv.setVolume(50);tvSync(true);tv.playVideo();tvStatus('音声ON｜スマホでは端末の音量も確認してください。')};
 $('tvMute').onclick=()=>{tvSoundOn=false;if(tvReady)tv.mute();tvStatus('消音中')};
@@ -370,7 +381,228 @@ function getLook(){let o={};for(let k of Object.keys(defaults(draftAvatar)))o[k]
 function previewLook(){let p=$('preview'),pg=p.getContext('2d');pg.clearRect(0,0,p.width,p.height);pg.fillStyle='#dce8d9';pg.fillRect(0,0,p.width,p.height);fields.hair.disabled=fields.hairColor.disabled=draftAvatar>=4;$('sizeReadout').textContent=fields.size.value+'%';g.save();let image=document.createElement('canvas');image.width=160;image.height=160;let old=g;g=image.getContext('2d');avatar(80,115,draftAvatar,false,'',0,getLook());g=old;g.restore();pg.imageSmoothingEnabled=true;pg.drawImage(image,40,-15,200,200)}
 $('resetLook').onclick=()=>setLook(draftAvatar,defaults(draftAvatar));
 
-function connect(useResident=false){if(ws)return;asResident=useResident===true;$('enter').disabled=true;$('entryNote').textContent='接続中…';let sock=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/ws');ws=sock;sock.onmessage=e=>{if(ws!==sock)return;let d=JSON.parse(e.data);if(d.type==='welcome'){uid=d.id;send({type:'join',name:$('nick').value,avatar:chosen,resident:asResident});$('saveGuest').hidden=asResident;$('actions').hidden=true;$('entry').hidden=true;$('room').hidden=false;tvOpen();checkAdmin()}if(d.type==='report_result'){alert(d.message)}if(d.type==='tv_like_result'){likeResult(d)}if(d.pets){plazaPets=d.pets;offset=d.now-Date.now()/1000}if(d.type==='state'){if(d.tv){updateRequest(d.tv);renderLike(d.tv);if(tvProgram){tvProgram.suspended=d.tv.suspended;applyHold()}}players=d.players;offset=d.now-Date.now()/1000;$('actions').hidden=!players[uid];$('settingsBtn').hidden=!players[uid]?.registered;if(resident&&players[uid]?.registered&&resident.nickname!==players[uid].name)refreshResident({...resident,nickname:players[uid].name});for(let id of Object.keys(visual))if(!players[id])delete visual[id];$('status').textContent=Object.keys(players).length+'人 滞在中'}};sock.onclose=(event)=>{if(ws!==sock)return;tvClose();$('personPanel').hidden=true;$('modPanel').hidden=true;$('modOpen').hidden=true;ws=null;players={};visual={};plazaPets=[];petHits=[];$('actions').hidden=true;$('settingsBtn').hidden=true;$('profilePanel').hidden=true;$('entry').hidden=false;$('room').hidden=true;$('enter').disabled=false;$('entryNote').textContent=event.code===1013&&event.reason==='Room full'?'現在満員です。しばらくしてから、また遊びに来てください。': '接続が終了しました。もう一度入室できます。';$('status').textContent='α 0.8'};sock.onerror=()=>{$('entryNote').textContent='接続エラー。再度お試しください。'}}
+// Original island scenes, deterministic for everyone in this round.
+function island(seed){
+ const img=document.createElement('canvas'),ctx=img.getContext('2d');
+ img.width=1600;img.height=900;
+ let n=seed;
+ const rand=()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296);
+ const [top,horizon,sea,deep,hill]=[
+ ['#316aad','#fff5bd','#3ccbc6','#145896','#267467'],
+ ['#613881','#ffab69','#e67b86','#333974','#693775'],
+ ['#121a55','#78dfdc','#479bbf','#132854','#244072'],
+ ['#43a8d3','#ffe0d1','#84dabc','#145877','#378365']
+ ][(seed-1)%4];
+ function grad(y,h,a,b){
+  let f=ctx.createLinearGradient(0,y,0,y+h);f.addColorStop(0,a);f.addColorStop(1,b);
+  ctx.fillStyle=f;ctx.fillRect(0,y,1600,h);
+ }
+ function oval(x,y,w,h,c){
+  ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();
+ }
+ function poly(c,...pts){
+  ctx.beginPath();for(let j=0;j<pts.length;j+=2)ctx.lineTo(pts[j],pts[j+1]);
+  ctx.closePath();ctx.fillStyle=c;ctx.fill();
+ }
+ grad(0,510,top,horizon);grad(510,390,sea,deep);
+ const sun=300+rand()*1050;
+ oval(sun,242,124,124,'#fffbd427');oval(sun,242,98,98,'#fff5ba');
+ for(let k=0;k<110;k++)oval(rand()*1600,rand()*430,rand()*4,2,'#fffaff85');
+ for(let k=0;k<11;k++){
+  let x=rand()*1600,y=55+rand()*300;
+  for(let j=0;j<5;j++)oval(x+j*32,y-j%3*9,34+rand()*43,9+rand()*16,'#fff9e8a6');
+ }
+ for(let k=0;k<10;k++){
+  let x=k*190,y=300+rand()*170;
+  poly(hill+'be',x-330,510,x,y,x+310,510);
+  poly('#fff6dfaa',x-65,y+(510-y)*.2,x,y,x+62,y+(510-y)*.2,x+12,y+16);
+ }
+ for(let k=0;k<500;k++){
+  let x=rand()*1600,y=510+rand()*390;
+  oval(x,y,4+rand()*40,1+rand()*3,Math.abs(x-sun)<rand()*210?'#ffe8a8c0':'#f6ffff40');
+ }
+ const mirror=seed%2;
+ ctx.save();if(mirror){ctx.translate(1600,0);ctx.scale(-1,1)}
+ oval(125,514,420,80,hill);
+ for(let j=0;j<17;j++){
+  let x=rand()*470,y=445+rand()*73;
+  ctx.fillStyle=['#ffe69a','#fff2d9','#f9a287'][j%3];ctx.fillRect(x,y,54,47);
+  poly('#ac4040',x-8,y,x+28,y-32,x+62,y);
+  ctx.fillStyle=deep;ctx.fillRect(x+20,y+18,12,17);
+ }
+ poly('#fff7da',225,470,250,214,310,214,340,470);
+ for(let y of [257,360])poly('#e14c39',249-(y-214)/10,y,310+(y-214)/9,y,316+(y-214)/9,y+45,245-(y-214)/10,y+45);
+ ctx.fillStyle='#233754';ctx.fillRect(228,176,105,48);ctx.fillStyle='#ffdc6d';ctx.fillRect(246,182,69,33);
+ poly('#b73c32',212,176,280,129,349,176);
+ for(let k=0;k<5;k++){
+  let x=570+k*230,y=590+rand()*231,h=65+rand()*115;
+  poly('#26324f',x-h*.65,y,x+h*.68,y,x+h*.45,y+23,x-h*.45,y+23);
+  poly('#fffbdf',x-5,y-10,x-5,y-h,x-h*.58,y-10);
+  poly(['#ff674d','#ffc734','#eb88bd'][k%3],x+5,y-10,x+5,y-h*.8,x+h*.5,y-10);
+  oval(x,y+36,h*.7,4,'#fff7d5aa');
+ }
+ for(let j=0;j<140;j++){
+  let x=rand()*1630,y=860+rand()*110-180*Math.pow(Math.abs(x-800)/800,4);
+  oval(x,y,39,34,hill);oval(x,y-19,12,11,['#ff8881','#ffd054','#fff6c9'][j%3]);
+ }
+ ctx.restore();
+ // Extend border pixels for tabs on pieces shuffled away from the frame.
+ const padded=document.createElement('canvas');padded.width=1728;padded.height=1028;
+ const pc=padded.getContext('2d');pc.drawImage(img,64,64);
+ pc.drawImage(img,1599,0,1,900,1664,64,64,900);
+ pc.drawImage(img,0,899,1600,1,64,964,1600,64);
+ return padded;
+}
+const puzzleUI=(()=>{
+ const box=$('pzl'),board=$('pBoard'),ctx=board.getContext('2d'),view=$('pWindow');
+ board.width=1600;board.height=900;
+ let state,img,end=0,selected=-1,drag=null,zoom=1,hint=false,audio,frame=0;
+ const tell=(op,data={})=>send({type:'puzzle',op,round:state?.round,...data});
+ function count(n){$('pInfo').title=n+'人参加中';$('pJoin').textContent='🧩 パズル'+(n?' '+n+'人':'')}
+ function preview(on){
+  hint=on;$('pHint').setAttribute('aria-pressed',String(on));paint();
+ }
+ function pan(on){
+  board.style.touchAction=on?'pan-x pan-y':'none';
+  $('pPan').textContent=on?'操作へ':'移動';
+  view.style.touchAction=on?'pan-x pan-y':'auto';
+  board.style.pointerEvents=on?'none':'auto'
+ }
+ view.addEventListener('wheel',e=>{if(zoom>1&&e.shiftKey){e.preventDefault();view.scrollLeft+=e.deltaY}},{passive:false});
+ $('pPan').onclick=()=>pan(board.style.pointerEvents!=='none');
+ function scale(n){
+  zoom=n;$('pPan').hidden=n===1;pan(false);board.style.width=n*100+'%';$('pZoom').textContent=n+'×';
+  view.scrollTo(0,0);
+ }
+ function close(){
+  box.hidden=true;$('tvStage').classList.remove('playPuzzle');
+  state=drag=null;selected=-1;count(0);ctx.clearRect(0,0,1600,900);fitRoom()
+ }
+ $('pJoin').onclick=()=>{
+  if(!players[uid])return;
+  box.hidden=false;scale(1);$('tvStage').classList.add('playPuzzle');
+  if(tvReady){tv.pauseVideo();tv.mute()}
+  $('pInfo').textContent='接続中…';$('pClock').textContent='';
+  tell('join');fitRoom();
+ };
+ $('pExit').onclick=()=>{
+  tell('leave');close();tvLoaded='';tvSync(true);
+  if(tvReady&&tvSoundOn)tv.unMute();
+ };
+ $('pZoom').onclick=()=>scale(zoom===1?2:zoom===2?4:1);
+ $('pHint').onclick=()=>{preview(!hint);if(hint)setTimeout(()=>preview(false),2500)};
+ function sound(){
+  if(!audio||audio.state!=='running')return;
+  const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;
+  o.frequency.value=1050;o.frequency.exponentialRampToValueAtTime(480,t+.055);
+  v.gain.value=.065;v.gain.exponentialRampToValueAtTime(.001,t+.08);
+  o.connect(v).connect(audio.destination);o.start();o.stop(t+.09)
+ }
+ function update(d){
+  if(box.hidden)return;
+  const fresh=state?.round!==d.round;
+  if(fresh){img=island(d.round);drag=null;selected=-1;scale(1);hint=false;$('pHint').setAttribute('aria-pressed','false')}
+  const done=d.board.reduce((n,v,i)=>n+(v===i),0);
+  if(!fresh&&done>state.done)sound();
+  if(!fresh&&selected>=0&&(state.board[selected]!==d.board[selected]||d.holds[selected]&&d.holds[selected]!==uid)){selected=-1;drag=null}
+  state={...d,done};end=performance.now()+d.left*1000;
+  $('pInfo').textContent='Lv.'+d.level+'　'+done+'/'+d.board.length;
+  $('pTip').textContent=d.phase==='clear'?'完成！ 次の挑戦へ':d.phase==='timeout'?'時間切れ ・ 30ピースから再挑戦':'ドラッグか2枚タップで交換 ・ 正解は固定';
+  tick();paint()
+ }
+ function tick(){
+  if(!state)return;
+  const s=Math.max(0,Math.ceil((end-performance.now())/1000));
+  $('pClock').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
+ }
+ setInterval(tick,250);
+ function path(i,w,h){
+  const x=i%state.cols*w,y=Math.floor(i/state.cols)*h;
+  ctx.beginPath();ctx.moveTo(x,y);
+  function edge(dx,dy,tab){
+   if(tab){
+    const r=Math.min(w,h)*.15*tab,l=Math.hypot(dx,dy),a=dy/l*r,b=-dx/l*r;
+    const u=x0+dx*.5,v=y0+dy*.5;
+    ctx.lineTo(u-dx*.09,v-dy*.09);
+    ctx.bezierCurveTo(u-dx*.23+a*1.45,v-dy*.23+b*1.45,u+dx*.23+a*1.45,v+dy*.23+b*1.45,u+dx*.09,v+dy*.09)
+   }
+   ctx.lineTo(x0+=dx,y0+=dy)
+  }
+  let x0=x,y0=y;
+  edge(w,0,i>=state.cols?-1:0);edge(0,h,i%state.cols!==state.cols-1?1:0);
+  edge(-w,0,i+state.cols<state.board.length?1:0);edge(0,-h,i%state.cols?-1:0);ctx.closePath()
+ }
+ function paint(){
+  if(!state)return;
+  ctx.drawImage(img,-64,-64);
+  if(hint||state.phase==='clear')return;
+  const {cols,rows,board:tiles,holds}=state,w=1600/cols,h=900/rows;
+  tiles.forEach((v,i)=>{
+   if(i===v)return;
+   ctx.save();path(i,w,h);ctx.clip();
+   ctx.fillStyle='#254550';ctx.fillRect(0,0,1600,900);
+   const pad=Math.min(w,h)*.2;
+   ctx.drawImage(img,64+v%cols*w,64+Math.floor(v/cols)*h,w+pad,h+pad,
+    i%cols*w,Math.floor(i/cols)*h,w+pad,h+pad);
+   ctx.restore()
+  });
+  tiles.forEach((v,i)=>{
+   if(i===v)return;
+   path(i,w,h);ctx.lineWidth=state.cols>20?1.5:3;ctx.strokeStyle='#142b40ba';ctx.stroke();
+   const owner=holds[i];
+   if(i===selected||owner){
+    ctx.fillStyle=owner&&owner!==uid?'#ff847c77':'#fff55155';ctx.fill();
+    ctx.strokeStyle='#fff5a0';ctx.lineWidth=5;ctx.stroke();
+    if(owner&&owner!==uid){
+     ctx.fillStyle='#183339';ctx.font='bold 24px sans-serif';ctx.textAlign='center';
+     ctx.fillText(players[owner]?.name||'…',(i%cols+.5)*w,(Math.floor(i/cols)+.5)*h,w*.9)
+    }
+   }
+  });
+  if(drag?.moving){
+   const v=tiles[selected];
+   ctx.save();ctx.globalAlpha=.85;
+   ctx.translate(drag.x-(selected%cols+.5)*w,drag.y-(Math.floor(selected/cols)+.5)*h);
+   path(selected,w,h);ctx.clip();
+   ctx.drawImage(img,(selected%cols-v%cols)*w-64,(Math.floor(selected/cols)-Math.floor(v/cols))*h-64);ctx.restore()
+  }
+ }
+ function pos(e){
+  const r=board.getBoundingClientRect(),x=(e.clientX-r.left)*1600/r.width,y=(e.clientY-r.top)*900/r.height;
+  return {x,y,i:x<0||x>=1600||y<0||y>=900?-1:Math.floor(y*state.rows/900)*state.cols+Math.floor(x*state.cols/1600)}
+ }
+ function free(i){return i>=0&&state.board[i]!==i&&(!state.holds[i]||state.holds[i]===uid)}
+ function drop(i){
+  const a=selected;selected=-1;drag=null;
+  if(a>=0&&free(i)&&i!==a)tell('swap',{a,b:i,piece:state.board[a],other:state.board[i]});
+  else tell('release');
+  paint()
+ }
+ board.onpointerdown=e=>{
+  if(!state||state.phase!=='play'||hint||drag||!e.isPrimary)return;
+  try{audio??=new AudioContext();if(audio.state==='suspended')audio.resume()}catch{}
+  const {i}=pos(e);
+  if(selected>=0){drop(i);return}
+  if(!free(i))return;
+  selected=i;drag={id:e.pointerId,left:e.clientX,top:e.clientY};
+  board.setPointerCapture(e.pointerId);tell('hold',{a:i,piece:state.board[i]});paint()
+ };
+ board.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  if(Math.hypot(e.clientX-drag.left,e.clientY-drag.top)>5){
+   Object.assign(drag,pos(e),{moving:true});
+   if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint()})
+  }
+ };
+ board.onpointerup=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  if(drag.moving)drop(pos(e).i);else drag=null
+ };
+ board.onpointercancel=()=>{if(drag)drop(-1)};
+ return {update,count,close}
+})();
+
+function connect(useResident=false){if(ws)return;asResident=useResident===true;$('enter').disabled=true;$('entryNote').textContent='接続中…';let sock=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/ws');ws=sock;sock.onmessage=e=>{if(ws!==sock)return;let d=JSON.parse(e.data);if(d.type==="puzzle")puzzleUI.update(d);if(d.type==="puzzle_count")puzzleUI.count(d.count);if(d.type==="state")puzzleUI.count(d.puzzleCount);if(d.type==='welcome'){uid=d.id;send({type:'join',name:$('nick').value,avatar:chosen,resident:asResident});$('saveGuest').hidden=asResident;$('actions').hidden=true;$('entry').hidden=true;$('room').hidden=false;tvOpen();checkAdmin()}if(d.type==='report_result'){alert(d.message)}if(d.type==='tv_like_result'){likeResult(d)}if(d.pets){plazaPets=d.pets;offset=d.now-Date.now()/1000}if(d.type==='state'){if(d.tv){updateRequest(d.tv);renderLike(d.tv);if(tvProgram){tvProgram.suspended=d.tv.suspended;applyHold()}}players=d.players;offset=d.now-Date.now()/1000;$('actions').hidden=!players[uid];$('settingsBtn').hidden=!players[uid]?.registered;if(resident&&players[uid]?.registered&&resident.nickname!==players[uid].name)refreshResident({...resident,nickname:players[uid].name});for(let id of Object.keys(visual))if(!players[id])delete visual[id];$('status').textContent=Object.keys(players).length+'人 滞在中'}};sock.onclose=(event)=>{if(ws!==sock)return;tvClose();$('personPanel').hidden=true;$('modPanel').hidden=true;$('modOpen').hidden=true;ws=null;players={};visual={};plazaPets=[];petHits=[];$('actions').hidden=true;$('settingsBtn').hidden=true;$('profilePanel').hidden=true;$('entry').hidden=false;$('room').hidden=true;$('enter').disabled=false;$('entryNote').textContent=event.code===1013&&event.reason==='Room full'?'現在満員です。しばらくしてから、また遊びに来てください。': '接続が終了しました。もう一度入室できます。';$('status').textContent='α 0.8'};sock.onerror=()=>{$('entryNote').textContent='接続エラー。再度お試しください。'}}
 $('enter').onclick=()=>connect(false);
 function refreshResident(p){resident=p||null;$('residentWelcome').hidden=!resident;$('residentWelcome').textContent=resident?'おかえりなさい、'+resident.nickname+'！':'';$('residentEnter').hidden=!resident;$('logoutBtn').hidden=!resident;$('registerBtn').hidden=!!resident;$('loginBtn').hidden=!!resident;}
 async function api(action,body){let res=await fetch('/api/'+action,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let d=await res.json();if(!res.ok)throw Error(d.error||'通信エラー');return d}
