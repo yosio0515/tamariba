@@ -761,8 +761,60 @@ def snapshot():
                 "messages": [m for m in p["messages"] if m["until"] > now]}
             for k, p in players.items()}
 
+# Shared plaza pets. Send timed paths so clients need no per-frame traffic.
+pets = [dict(x=x, y=y, toX=x, toY=y, start=0, end=0, next=0,
+             heart=0, pose="sit") for x,y in [(150,415),(546,454),(530,326),(277,440)]]
+
+def pet_path(pet, x, y, now, speed, pose, rest):
+    pet["x"], pet["y"] = pet["toX"], pet["toY"]
+    duration = math.hypot(x-pet["x"], y-pet["y"])/speed
+    pet.update(toX=x, toY=y, start=now, end=now+duration,
+               next=now+duration+rest, pose=pose)
+
+def plan_pets(now):
+    hour = time.gmtime(now+9*3600).tm_hour
+    people = [(p["x"]*720, p["y"]*520) for p in players.values()]
+    if not people:
+        return False
+    # Prefer the visitor with the most space around them.
+    def space(a):
+        return min((math.dist(a,b) for b in people if b is not a), default=999)
+    changed = False
+    for i,pet in enumerate(pets):
+        if now < pet["next"]:
+            continue
+        changed = True
+        sleep = hour < 5 or (i == 1 and 11 <= hour < 15)
+        x, y = random.randint(100,620), random.randint(310,470)
+        if i == 3 or (i < 2 and random.random() < (.8 if hour >= 16 else .55)):
+            a,b = max(people,key=space) if i == 3 else random.choice(people)
+            x = a + (65 if a < 360 else -65)
+            y = min(475,max(270,b+8))
+        for _ in range(8):
+            if all(other is pet or math.hypot(x-other["toX"],y-other["toY"])>62 for other in pets):
+                break
+            x,y = random.randint(100,620),random.randint(310,470)
+        pose = "sleep" if sleep or i == 3 or random.random()<.18 else "sit"
+        pet_path(pet,round(x),round(y),now,65 if 5<=hour<10 else 42,
+                 pose,random.uniform(40,85) if sleep else random.uniform(5,16))
+    return changed
+
+async def pet_lifecycle(app):
+    async def patrol():
+        while True:
+            await asyncio.sleep(1)
+            if plan_pets(time.time()):
+                await send_room({"type":"pets","pets":pets,"now":time.time()})
+    task = asyncio.create_task(patrol())
+    yield
+    task.cancel()
+    await asyncio.gather(task,return_exceptions=True)
+
 async def broadcast():
-    data = {"type": "state", "players": snapshot(), "now": time.time(), "tv": tv_program()}
+    data = {"type": "state", "players": snapshot(), "pets": pets, "now": time.time(), "tv": tv_program()}
+    await send_room(data)
+
+async def send_room(data):
     async def send(p):
         try:
             await asyncio.wait_for(p["ws"].send_json(data), 1)
@@ -783,6 +835,7 @@ async def health(request):
     return web.Response(text="ok")
 
 async def socket(request):
+    last_pet = 0
     global validation_busy
     ws = web.WebSocketResponse(heartbeat=20, max_msg_size=4096)
     try:
@@ -864,6 +917,17 @@ async def socket(request):
                         p["x"] = .44 + (len(players) % 5)*.04
                         players[uid] = p
                     elif uid not in players:
+                        continue
+                    elif kind == "pet":
+                        idx = d.get("id")
+                        if type(idx) is not int or not 0 <= idx < len(pets):
+                            continue
+                        stamp = time.time()
+                        if now-last_pet < 1 or stamp-pets[idx]["heart"] < .45:
+                            continue
+                        last_pet = now
+                        pets[idx]["heart"] = stamp
+                        await send_room({"type":"pets","pets":pets,"now":stamp})
                         continue
                     elif kind == "move":
                         if now-p["last_move"] < .08:
@@ -948,6 +1012,7 @@ app.router.add_get("/tv/status", tv_status_page)
 app.router.add_get("/api/moderation", moderation)
 app.router.add_post("/api/moderation", moderation)
 app.cleanup_ctx.append(library_lifecycle)
+app.cleanup_ctx.append(pet_lifecycle)
 auth.setup(app)
 if __name__ == "__main__":
     web.run_app(app,host="0.0.0.0",port=int(os.environ.get("PORT","8000")))
